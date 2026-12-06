@@ -1746,6 +1746,9 @@ function updateCell(){const p=player;
   if(frame%2===0)parts.push({x:h.x+(rand()-.5)*8,y:rand()*H,vx:-.4,vy:(rand()-.5)*.6,g:0,life:30,col:rand()<.5?'#5a3418':'#a8743a',sz:2});
   if(p.x<h.x+2&&!p.warp)die()}
 function updatePlay(){
+  if(player.pw){const w=player.pw;w.t++;  // suit-up: the world holds still while the coat goes on
+    if(w.t%3===0){const an=w.t*.5;puff(player.x+8+Math.cos(an)*14,player.y+12+Math.sin(an)*16,w.t%6?'#ffffff':'#8ad85a',2,.6)}
+    updateParticles();if(w.t>=48)player.pw=null;return}
   timer++;
   for(const s of lvl.spawns)if(!s.done&&s.x*T<cam.x+W+40&&s.type!=='goal'||(!s.done&&s.type==='goal'&&s.x*T<cam.x+W+120)){s.done=true;spawnFrom(s)}
   updateEnv();updatePlayer();if(state!=='play')return;
@@ -1781,8 +1784,8 @@ function updatePlay(){
       if(state!=='play')return;
     }else if(e.item&&!e.emerge&&overlap(p,e)){
       e.remove=true;score+=e.type==='spec'?1000:e.type==='atp'?0:500;if(e.type!=='atp')puff(e.x+7,e.y+6,'#ffffff',12,2);
-      if(e.type==='coat'){if(tier<1)tier=1;SFX.power();}
-      else if(e.type==='sprayer'){tier=2;SFX.power();note(lvl.theme==='mol'?'bleach':'sprayer')}
+      if(e.type==='coat'){if(tier<1){player.pw={t:0,from:tier};tier=1}SFX.power();}
+      else if(e.type==='sprayer'){if(tier<2)player.pw={t:0,from:tier};tier=2;SFX.power();note(lvl.theme==='mol'?'bleach':'sprayer')}
       else if(e.type==='gloves'){player.gloves=true;SFX.power();note('gloves');ftxt.push({x:player.x+5,y:player.y-8,s:TOUCH?'B: FIREBALL!':'X: FIREBALL!',t:90})}
       else if(e.type==='atp')gainSeed(e.x+9,e.y);
       else if(e.type==='rna'){SFX.seed();ftxt.push({x:player.x+5,y:player.y-8,s:'RNA SAVED',t:50})}
@@ -2065,7 +2068,8 @@ function drawPlayer(){
   if(!dead&&p.inv>0&&Math.floor(p.inv/3)%2)return;
   let f;
   if(dead)f=6;else if(!p.onGround)f=5;else if(p.skid)f=7;else if(Math.abs(p.vx)>.15)f=[2,3,4,3][Math.floor(p.anim)%4];else f=(frame%36)>=27?1:0;  // idle: a quick little dip about twice a second
-  const set=(flash>0&&!dead)?SPR.playerWhite:(p.gloves?SPR.playerG:SPR.player)[tier];
+  const tt=p.pw&&!dead?(p.pw.t<36?(Math.floor(p.pw.t/(p.pw.t<18?6:3))%2?tier:p.pw.from):tier):tier;  // flicker old/new outfit, faster as it settles
+  const set=(flash>0&&!dead)?SPR.playerWhite:(p.gloves?SPR.playerG:SPR.player)[tt];
   if(p.warp){ctx.save();ctx.beginPath();ctx.rect(-50,-50,W+100,p.warp.clipY+50);ctx.clip()}
   ctx.drawImage(set[f][p.dir>0?'r':'l'],Math.round(p.x)-Math.floor(cam.x)-3,Math.round(p.y)-2);
   if(p.warp)ctx.restore();
