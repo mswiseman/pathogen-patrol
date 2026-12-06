@@ -1745,7 +1745,9 @@ function updateCell(){const p=player;
   for(const e of ents)if(e.enemy&&!e.remove&&e.x+e.w<h.x){e.remove=true;puff(e.x+e.w/2,e.y+e.h/2,'#6a4a2a',6,1.4)}
   if(frame%2===0)parts.push({x:h.x+(rand()-.5)*8,y:rand()*H,vx:-.4,vy:(rand()-.5)*.6,g:0,life:30,col:rand()<.5?'#5a3418':'#a8743a',sz:2});
   if(p.x<h.x+2&&!p.warp)die()}
+const IRIS=46;let irisT=0;
 function updatePlay(){
+  if(irisT>0&&--irisT===0)note('cellwall');
   if(player.pw){const w=player.pw;w.t++;  // suit-up: the world holds still while the coat goes on
     if(w.t%3===0){const an=w.t*.5;puff(player.x+8+Math.cos(an)*14,player.y+12+Math.sin(an)*16,w.t%6?'#ffffff':'#8ad85a',2,.6)}
     updateParticles();if(w.t>=48)player.pw=null;return}
@@ -2171,7 +2173,8 @@ function draw(){
   if(state==='tmach'){drawTmach();return}
   drawWorld();
   if(state==='intro'){drawIntro();return}
-  drawHUD();
+  if(irisT>0)drawIris();
+  if(irisT<IRIS*.5)drawHUD();
   if(state==='pause')drawPause();
   if(state==='clear')drawReport();
 }
@@ -2243,7 +2246,7 @@ function startScope(){scope={ph:'walk',t:0,save:player};
   player={x:30,y:SC.floor-22,w:10,h:22,vx:0,vy:0,dir:1,onGround:true,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
   cam.x=0;parts=[];ftxt=[];state='scope';playSong('lab')}
 function endScope(){player=scope.save;player.x=4*T-5;player.y=-30;player.vy=0;player.dir=1;cam.x=0;scope=null;parts=[];
-  state='play';playSong('cell');noteQ.length=0;note('cellwall')}
+  state='play';playSong('cell');noteQ.length=0;irisT=IRIS}
 function updateScope(){const s=scope,p=player;s.t++;
   if(s.ph==='walk'){playerControls(p);
     p.x+=p.vx;for(const b of SC.solids)if(ovl(p,b)){if(p.vx>0)p.x=b.x-p.w;else if(p.vx<0)p.x=b.x+b.w;p.vx=0}
@@ -2254,7 +2257,7 @@ function updateScope(){const s=scope,p=player;s.t++;
     if(p.onGround&&Math.abs(p.vx)>.15)p.anim+=Math.abs(p.vx)*.11;
     if(on===SC.solids[3]){s.ph='sink';s.t=0;p.vx=0;p.vy=0;p.x=263-p.w/2;p.warp={clipY:86};tone(520,.5,'square',.07,110)}}
   else if(s.ph==='sink'){p.y+=1;if(p.y>92){s.ph='zoom';s.t=0;arp([392,523,659,784,1046,1318],.09,'triangle',.14)}}
-  else if(s.ph==='zoom'){if(s.t>215||(s.t>25&&(pressed.start||pressed.jump)))endScope()}
+  else if(s.ph==='zoom'){if(s.t>132||(s.t>25&&(pressed.start||pressed.jump)))endScope()}
   updateParticles()}
 function drawMicroscope(){const O='#1a1e26';
   ctx.globalAlpha=.3+Math.sin(frame*.05)*.06;ell(ctx,264,162,24,16,'#fff6c0');ctx.globalAlpha=1;
@@ -2282,9 +2285,14 @@ function drawScope(){const s=scope;
     drawText(ctx,'CLIMB UP AND JUMP INTO THE EYEPIECE!',W/2,22,'#fff6c8',1,'#1a1020','center')}
   drawText(ctx,'SAMPLE: BLIGHTED POTATO LEAF',W/2,208,'#2e3740',1,null,'center');
 }
+/* the microscope eyepiece opening up onto the cell level: pale wash fades, black ring widens */
+function drawIris(){const k=1-irisT/IRIS,e=1-Math.pow(1-k,3),r=104+e*170,cx=W/2,cy=H/2-4;
+  ctx.globalAlpha=Math.max(0,1-k*1.6);ctx.fillStyle='#e2f0cc';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#06060a';ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(cx,cy,r,0,Math.PI*2,true);ctx.fill('evenodd');
+  for(let j=0;j<3;j++){ctx.globalAlpha=(.25-j*.07)*(1-k);ctx.strokeStyle='#000';ctx.lineWidth=6;ctx.beginPath();ctx.arc(cx,cy,r-2-j*5,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1}
 function drawZoom(t){
   ctx.fillStyle='#06060a';ctx.fillRect(0,0,W,H);
-  const R=Math.min(104,t*5),m=1.6*Math.pow(1.022,Math.max(0,t-20)),cx=W/2,cy=H/2-4;
+  const R=Math.min(104,t*7),m=1.6*Math.pow(1.036,Math.max(0,t-10)),cx=W/2,cy=H/2-4;
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
   ctx.fillStyle='#4a7a2a';ctx.fillRect(0,0,W,H);
   const CW=34,CH=22,tx=CW*.62,ty=4.2,i0=Math.floor((-cx/m+tx)/CW)-1,i1=Math.ceil((cx/m+tx)/CW)+1,j0=Math.floor((-cy/m+ty)/CH)-1,j1=Math.ceil((cy/m+ty)/CH)+1;
@@ -2298,7 +2306,7 @@ function drawZoom(t){
   ctx.restore();
   for(let k=0;k<3;k++){if(R-2-k*5<=0)break;ctx.globalAlpha=.25-k*.07;ctx.strokeStyle='#000';ctx.lineWidth=6;ctx.beginPath();ctx.arc(cx,cy,R-2-k*5,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;
   if(t>8)drawText(ctx,m<6?'×40  LEAF TISSUE':m<40?'×400  ONE CELL':'×1000  GOING IN!',W/2,H-14,'#fff6c8',1,'#000','center');
-  if(t>185){ctx.globalAlpha=Math.min(1,(t-185)/28);ctx.fillStyle='#e2f0cc';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+  if(t>112){ctx.globalAlpha=Math.min(1,(t-112)/20);ctx.fillStyle='#e2f0cc';ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
 }
 /* TIME MACHINE: the 1845 level opens in the modern lab. Walk into the pod, then tumble back through time. */
 const TM={floor:192,cx:330};
