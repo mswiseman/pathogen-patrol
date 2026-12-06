@@ -28,6 +28,7 @@ body.portrait canvas,body.portrait #touch{display:none !important}
 <div id="touch">
   <div class="b" data-k="left" style="left:18px">◀</div>
   <div class="b" data-k="right" style="left:104px">▶</div>
+  <div class="b" data-k="down" style="left:66px;bottom:98px;width:52px;height:52px;font-size:18px">▼</div>
   <div class="b" data-k="act" style="right:104px">B</div>
   <div class="b" id="bugBtn" data-k="bug" style="right:190px;font-size:22px">🐞</div>
   <div class="b" data-k="jump" style="right:18px">A</div>
@@ -1630,7 +1631,8 @@ function updateWarp(){const p=player,w=p.warp,R=lvl.room;w.t++;
   if(w.ph==='rise'){p.y-=1;if(p.y+p.h<=w.clipY){p.y=w.clipY-p.h;p.warp=null;p.onGround=true}}}
 const canSpray=()=>lvl&&lvl.theme==='cell'?!!lvl.ros:tier===2;
 function playerControls(p){
-  const L=keys.left,Rt=keys.right,max=keys.act?MAXR:MAXW,acc=p.onGround?ACC_G:ACC_A;
+  const L=keys.left,Rt=keys.right;p.hold=(L!==Rt)?(p.hold||0)+1:0;   // touch: holding a direction for half a second breaks into a run
+  const max=keys.act||(TOUCH&&p.hold>30)?MAXR:MAXW,acc=p.onGround?ACC_G:ACC_A;
   p.skid=false;
   if(L&&!Rt){if(p.vx>0&&p.onGround){p.vx-=FRIC*1.7;p.skid=p.vx>.9}else if(p.vx>-max)p.vx=Math.max(p.vx-acc,-max);else p.vx+=.04;p.dir=-1}
   else if(Rt&&!L){if(p.vx<0&&p.onGround){p.vx+=FRIC*1.7;p.skid=p.vx<-.9}else if(p.vx<max)p.vx=Math.min(p.vx+acc,max);else p.vx-=.04;p.dir=1}
@@ -2176,7 +2178,7 @@ function drawIntro(){
   drawText(ctx,th.name,W/2,70,'#fff6c8',2,'#3a2a10','center');
   ctx.drawImage(SPR.player[tier][Math.floor(frame/40)%2].r,W/2-30,98);drawText(ctx,'×  '+lives,W/2-8,106,'#fff',1,null);
   if(introFull)wrap(['YOUR LAB BUILT A TIME MACHINE! TRAVEL BACK TO IRELAND IN 1845 TO MEET THE PATHOGEN THAT LAUNCHED PLANT PATHOLOGY.','BACK IN THE PRESENT! WARM RAIN HAS BEEN SPLASHING SPORES ALL OVER THE TOMATOES. MAKE IT TO THE PLANT LAB!','SOMEONE OVERWATERED THE GREENHOUSE! WATER MOLDS LOVE SOGGY SOIL, AND NEMATODES LURK IN THE POTS.','COOL, FOGGY NIGHTS... PERFECT WEATHER FOR THE MOST INFAMOUS PATHOGEN OF ALL.','YOU BROUGHT A BLIGHTED LEAF BACK TO THE PLANT LAB. TIME TO LOOK CLOSER... MUCH CLOSER. JUMP INTO THE MICROSCOPE!','THE TISSUE CULTURE LAB GROWS VIRUS-FREE PLANTLETS. KEEP THE VIRUSES, AND THE APHIDS THAT CARRY THEM, OUT OF THE CLEAN ROOM!','THE POTATO FIELD LOOKS HEALTHY... BUT IS IT? RUN PCR ON THE LEAF SAMPLES TO CATCH A PATHOGEN BEFORE SYMPTOMS APPEAR!'][levelIdx],48).forEach((l,i)=>drawText(ctx,l,W/2,140+i*11,'#d8d0c0',1,null,'center'));
-  if(levelIdx===0&&introFull)drawText(ctx,TOUCH?'A: JUMP   B: RUN/SPRAY   BLUE ? BLOCKS: WEATHER!':'ARROWS: MOVE  Z: JUMP  X: RUN/SPRAY  BLUE ? BLOCKS: WEATHER!',W/2,196,'#8a8aa8',1,null,'center');
+  if(levelIdx===0&&introFull)drawText(ctx,TOUCH?'A: JUMP  B: SPRAY  HOLD ARROW: RUN  BLUE ?: WEATHER!':'ARROWS: MOVE  Z: JUMP  X: RUN/SPRAY  BLUE ? BLOCKS: WEATHER!',W/2,196,'#8a8aa8',1,null,'center');
 }
 /* pause screen: a controls guide (keyboard or touch) plus the notebook button */
 const PAUSE_BOOK_Y=196;
@@ -2186,7 +2188,7 @@ function drawPause(){
   const lab=inLab(),rows=TOUCH?[
     ['< >','MOVE'],
     ['A','JUMP (HOLD FOR HIGHER)'],
-    ['HOLD B','RUN'],
+    ['HOLD < OR >','RUN   (DOWN: ENTER PIPES)'],
     ['B','SPRAY OR FIREBALL, IF YOU HAVE ONE'],
     lab?[COLL(),'COLLECT 100 FOR AN EXTRA LIFE']:['BUG BUTTON','RELEASE A LADY BEETLE (COSTS 5)'],
     ['JUMP ON PESTS','STOMP THEM'],
