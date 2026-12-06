@@ -2357,7 +2357,7 @@ function drawTmach(){const s=tmach;
   ctx.fillStyle='#5cb83a';for(let i=0;i<30;i++)ctx.fillRect(191+i,140-Math.round(Math.abs(Math.sin(i*.5+frame*.1))*4),1,1);
   ctx.fillStyle='#1a1e26';for(let x=236;x<TM.cx-34;x++)ctx.fillRect(x,186+Math.round(Math.sin((x-236)/(TM.cx-270)*Math.PI)*3),1,2);
   const sh=s.ph==='close'?(frame%4<2?1:-1)*Math.min(2,Math.floor(s.t/20)):0;
-  ctx.save();ctx.translate(sh,0);const r=drawPod(TM.cx,TM.floor,s.ph==='close'&&s.t>40,s.ph==='close'&&s.t>30&&frame%6<3?1845:2026);ctx.restore();
+  ctx.save();ctx.translate(sh,0);const r=drawPod(TM.cx,TM.floor,s.ph==='close'&&s.t>40,1845);ctx.restore();
   drawPlayer();
   if(s.ph==='close'){drawPodDoors(r,Math.min(1,s.t/28),sh);
     if(s.t>40){ctx.globalAlpha=Math.min(.85,(s.t-40)/35);ctx.fillStyle='#e8fff8';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
