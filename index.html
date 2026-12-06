@@ -174,8 +174,24 @@ function wrap(s,n){const words=s.split(' ');const lines=[];let cur='';for(const 
    AUDIO: chiptune synth + sequencer
    ===================================================================== */
 let AC=null,master,musicG,sfxG,noiseBuf,muted=false,muteT=0;try{muted=localStorage.getItem('pp_mute')==='1'}catch(e){}
+/* iPhone/iPad sound: Safari only unlocks audio on a finished tap (touchend/click), keeps web audio
+   silent when the ring/silent switch is on, and parks the context as 'interrupted' after a call or lock.
+   So: ask for a 'playback' audio session, loop a silent <audio> clip (older iOS), resume on every tap. */
+let silentEl=null;
+function unlockIOS(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!silentEl){const n=800,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
+    w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+    silentEl=document.createElement('audio');silentEl.setAttribute('playsinline','');silentEl.loop=true;silentEl.preload='auto';
+    silentEl.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+  if(silentEl.paused){const pr=silentEl.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  if(AC){if(AC.state!=='running')AC.resume();const src=AC.createBufferSource();src.buffer=AC.createBuffer(1,1,22050);src.connect(AC.destination);src.start(0)}}
+for(const ev of['touchend','click','keydown'])addEventListener(ev,()=>{initAudio();unlockIOS()},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume()});
 function initAudio(){
-  if(AC){if(AC.state==='suspended')AC.resume();return}
+  if(AC){if(AC.state!=='running')AC.resume();return}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=AC.createGain();master.gain.value=muted?0:.45;master.connect(AC.destination);
   musicG=AC.createGain();musicG.gain.value=.32;musicG.connect(master);
