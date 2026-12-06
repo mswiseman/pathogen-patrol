@@ -19,11 +19,16 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;box-s
 body.portrait #rot{display:flex}
 body.portrait canvas,body.portrait #touch{display:none !important}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
+#stage{display:flex;align-items:center;justify-content:center}
+/* sideways mode: apps like Instagram keep their browser upright, so the game turns itself 90 degrees instead */
+body.side #stage{position:fixed;left:0;top:0;transform-origin:0 0}
+#rot button{margin-top:6px;padding:12px 18px;border:2px solid #8ad85a;border-radius:8px;background:#1c2a18;color:#8ad85a;font:bold 14px monospace}
 #touch .b{position:absolute;bottom:22px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 22px monospace;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none}
 </style>
 </head>
 <body>
-<div id="rot"><div class="ph"></div><div>TURN YOUR PHONE<br>SIDEWAYS TO PLAY</div><small>PATHOGEN PATROL</small></div>
+<div id="rot"><div class="ph"></div><div>TURN YOUR PHONE<br>SIDEWAYS TO PLAY</div><button id="sideBtn">SCREEN WON'T ROTATE?<br>TAP TO PLAY SIDEWAYS</button><small>PATHOGEN PATROL</small></div>
+<div id="stage">
 <canvas id="game" width="400" height="224"></canvas>
 <div id="touch">
   <div class="b" data-k="left" style="left:18px">◀</div>
@@ -35,6 +40,7 @@ body.portrait canvas,body.portrait #touch{display:none !important}
   <div class="b" data-k="pause" style="top:10px;right:10px;bottom:auto;width:42px;height:42px;font-size:15px">II</div>
   <div class="b" id="muteBtn" data-k="mute" style="top:60px;right:10px;bottom:auto;width:42px;height:42px;font-size:18px">🔊</div>
 </div>
+</div>
 <script>
 'use strict';
 /* =====================================================================
@@ -44,8 +50,14 @@ const W=400, H=224, T=16, ROWS=14;
 const cv=document.getElementById('game'), ctx=cv.getContext('2d');
 let TOUCH=false;
 ctx.imageSmoothingEnabled=false;
+/* in-app browsers (Instagram, Facebook, Threads, TikTok, ...) are locked upright, so play sideways there */
+const INAPP=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Barcelona|Threads|musical_ly|Bytedance|TikTok|LinkedInApp|Snapchat/i.test(navigator.userAgent);
+let SIDE=false,sideChosen=false;
 function resize(){
-  const s=Math.min(innerWidth/W, innerHeight/H);
+  const vw=SIDE?innerHeight:innerWidth,vh=SIDE?innerWidth:innerHeight,st=document.getElementById('stage');
+  if(SIDE){st.style.width=vw+'px';st.style.height=vh+'px';st.style.transform='translateX('+innerWidth+'px) rotate(90deg)'}
+  else{st.style.width=st.style.height=st.style.transform=''}
+  const s=Math.min(vw/W, vh/H);
   const si = s>=2 ? Math.floor(s) : s;
   cv.style.width=(W*si)+'px'; cv.style.height=(H*si)+'px';
 }
@@ -332,7 +344,7 @@ addEventListener('keydown',e=>{
     levelIdx=jumpTo;checkpoint=null;startLevel(true);arp([262,330,392,523,392,523,659,784],.06,'square',.1)}
 });
 cv.addEventListener('pointerdown',e=>{
-  e.preventDefault();initAudio();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  e.preventDefault();initAudio();const r=cv.getBoundingClientRect(),x=SIDE?(e.clientY-r.top)*W/r.height:(e.clientX-r.left)*W/r.width,y=SIDE?(r.right-e.clientX)*H/r.width:(e.clientY-r.top)*H/r.height;  // sideways: screen down = game right
   if(state==='title'){
     if(y<22&&x>W-92){openBook('title');return}
     if(y>=112&&y<142&&x>=40&&x<W-40){pressed[x<W/2?'left':'right']=true;return}
@@ -350,7 +362,10 @@ function enableTouch(){if(TOUCH)return;TOUCH=true;
     const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
   syncMuteBtn();rotHint()}
 function syncMuteBtn(){const b=document.getElementById('muteBtn');if(b)b.textContent=muted?'🔇':'🔊'}
-function rotHint(){const up=TOUCH&&innerHeight>innerWidth;document.body.classList.toggle('portrait',up);try{if(up&&state==='play')state='pause'}catch(e){}}   // turning upright mid-level pauses the game
+function rotHint(){const tall=TOUCH&&innerHeight>innerWidth,side=tall&&(INAPP||sideChosen),up=tall&&!side;
+  document.body.classList.toggle('portrait',up);if(side!==SIDE){SIDE=side;document.body.classList.toggle('side',side)}resize();
+  try{if(up&&state==='play')state='pause'}catch(e){}}   // turning upright mid-level pauses the game
+document.getElementById('sideBtn').addEventListener('click',()=>{sideChosen=true;rotHint()});
 /* Safari ignores user-scalable=no, so also cancel its pinch gestures and quick double-taps */
 for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
