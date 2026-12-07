@@ -348,6 +348,11 @@ addEventListener('keydown',e=>{
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();initAudio();const r=cv.getBoundingClientRect(),x=SIDE?(e.clientY-r.top)*W/r.height:(e.clientX-r.left)*W/r.width,y=SIDE?(r.right-e.clientX)*H/r.width:(e.clientY-r.top)*H/r.height;  // sideways: screen down = game right
   if(state==='map'){ExtensionMap.tap(x,y);return}
+  if(state==='play'&&learningPauseNote()){
+    const b=noteBox(learningPauseNote()).button;
+    if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)pressed.noteContinue=true;
+    return;
+  }
   if(state==='title'){
     if(campaignSave&&y>=180&&y<202){pressed.resume=true;return}
     if(y<22&&x>W-92){openBook('title');return}
@@ -1537,6 +1542,24 @@ const NOTE_MODES=['ADVENTURE','LEARNING','MINIMAL'];
 let noteMode=0;try{const v=+localStorage.getItem('pp_notes');if(Number.isInteger(v)&&v>=0&&v<3)noteMode=v}catch(e){}
 const ESSENTIAL_NOTES=new Set(['cornswim','corndry','boss','sprayer','check','cull','bugspray','nemaspray','virspray','pcr','refold','bleach','rnaseboss','canrelease','rnasestun','rnasetough','rnaseheal','gloves','haus','effector','nucleus','defense','rosburst','kwait','hr']);
 function cycleNoteMode(){noteMode=(noteMode+1)%3;noteQ=[];try{localStorage.setItem('pp_notes',String(noteMode))}catch(e){}SFX.pop()}
+function learningPauseNote(){
+  // Let the microscope reveal advance until the message panel is visible.
+  const n=noteQ[0];return noteMode===1&&n&&!n.compact&&irisT<IRIS*.5?n:null;
+}
+function updateReadingPause(){
+  const n=learningPauseNote();if(!n)return false;
+  // Only the message advances: physics, hazards, and the shared world clock stay still.
+  n.t=Math.min(12,n.t+1);
+  if(pressed.start||pressed.noteContinue){noteQ.shift();delete pressed.start;delete pressed.noteContinue;delete pressed.jump}
+  return true;
+}
+function noteBox(n){
+  const waiting=state==='play'&&learningPauseNote()===n;
+  const lines=n.compact?[TOUCH?'ADDED TO NOTEBOOK - PAUSE TO READ':'ADDED TO NOTEBOOK - N TO READ']:wrap(n.text,60).slice(0,3);
+  const bh=(n.compact?26:lines.length*9+16)+(waiting?18:0);
+  const slide=Math.min(1,n.t/12,(n.duration-n.t)/12),by=Math.round(16-(bh+16)*(1-slide));
+  return {lines,bh,by,button:waiting?{x:W-120,y:by+bh-18,w:108,h:14}:null};
+}
 function note(k,text,kind){
   if(!text){if(seenNotes[k])return;markSeen(k);addBook(k)}
   const body=text||NOTES[k];if(!body)return;
@@ -1951,7 +1974,7 @@ function die(){if(state!=='play')return;state='dying';dieT=0;player.vy=-6;player
    UPDATE
    ===================================================================== */
 function update(){
-  frame++;
+  if(!(learningPauseNote()&&['play','pause','book'].includes(state)))frame++;
   if(pressed.mute){muted=!muted;syncMuteBtn();if(master)master.gain.value=muted?0:.45;muteT=80;try{localStorage.setItem('pp_mute',muted?'1':'0')}catch(e){}}
   if(muteT>0)muteT--;
   document.body.classList.toggle('on-map',state==='map'||state==='book');
@@ -1997,6 +2020,7 @@ function updateCell(){const p=player;
   if(p.x<h.x+2&&!p.warp)die()}
 const IRIS=46;let irisT=0;
 function updatePlay(){
+  if(updateReadingPause())return;
   if(irisT>0&&--irisT===0)note('cellwall');
   if(player.pw){const w=player.pw;w.t++;  // suit-up: the world holds still while the coat goes on
     if(w.t%3===0){const an=w.t*.5;puff(player.x+8+Math.cos(an)*14,player.y+12+Math.sin(an)*16,w.t%6?'#ffffff':'#8ad85a',2,.6)}
@@ -2426,12 +2450,12 @@ function drawHUD(){
     drawText(ctx,'PCR CYCLES '+lvl.cycles+' / 30    DNA COPIES '+(2**lvl.cycles).toLocaleString('en-US'),6,H-10,'#fff6a8',1,'#1a1020')}
   if(lvl.corn&&state!=='pause')drawCornHUD();
   drawResistanceHUD();
-  if(noteQ.length&&state!=='pause'){const n=noteQ[0],lines=n.compact?[TOUCH?'ADDED TO NOTEBOOK - PAUSE TO READ':'ADDED TO NOTEBOOK - N TO READ']:wrap(n.text,60).slice(0,3),bh=n.compact?26:lines.length*9+16;
-    const slide=Math.min(1,n.t/12,(n.duration-n.t)/12),by=Math.round(16-(bh+16)*(1-slide));
+  if(noteQ.length&&state!=='pause'){const n=noteQ[0],{lines,bh,by,button}=noteBox(n);
     ctx.fillStyle='rgba(16,10,26,0.82)';ctx.fillRect(6,by,W-12,bh);const kc={bad:['#c8503a','#ff8a70','ENVIRONMENT: FAVORS DISEASE!'],good:['#5cb83a','#8ad85a','ENVIRONMENT: WORKS AGAINST DISEASE!'],mixed:['#c8a03a','#f2c43a','ENVIRONMENT CHANGE']}[n.kind];
     ctx.fillStyle=kc?kc[0]:n.spec?'#c25aa0':'#5cb83a';ctx.fillRect(6,by+bh-2,W-12,2);
     drawText(ctx,kc?kc[2]:n.compact?'NEW: '+n.title:n.spec?'SPECIMEN FOUND!':'FIELD NOTE',12,by+5,kc?kc[1]:n.spec?'#f2a0d8':'#8ad85a');
-    lines.forEach((l,i)=>drawText(ctx,l,12,by+15+i*9,'#f4f0e4',1,null))}
+    lines.forEach((l,i)=>drawText(ctx,l,12,by+15+i*9,'#f4f0e4',1,null));
+    if(button){panel(button.x,button.y,button.w,button.h,'#8ad85a');drawText(ctx,TOUCH?'CONTINUE >':'ENTER: CONTINUE',button.x+button.w/2,button.y+4,'#fff0a0',1,null,'center')}}
 }
 function panel(x,y,w,h,acc='#5cb83a'){ctx.fillStyle='rgba(14,10,24,0.9)';ctx.fillRect(x,y,w,h);ctx.fillStyle=acc;ctx.fillRect(x,y,w,2);ctx.fillRect(x,y+h-2,w,2);ctx.fillRect(x,y,2,h);ctx.fillRect(x+w-2,y,2,h)}
 
@@ -2443,7 +2467,7 @@ function drawHR(){const h=lvl.hr,fx=Math.round(h.x-cam.x);if(fx<-12)return;
   if(frame%40<26)drawText(ctx,'HYPERSENSITIVE RESPONSE!',W/2,H-12,'#ffb080',1,'#2a1006','center')}
 function drawWorld(){
   drawBG(cam.x,lvl.theme);drawRoom();
-  ctx.save();if(shake>0)ctx.translate(Math.round((rand()-.5)*shake*.6),Math.round((rand()-.5)*shake*.6));
+  ctx.save();if(shake>0&&!learningPauseNote())ctx.translate(Math.round((rand()-.5)*shake*.6),Math.round((rand()-.5)*shake*.6));
   ctx.translate(0,-Math.floor(cam.y));drawDecor();
   for(const e of ents)if(e.type==='goal'||e.type==='check')drawEnt(e);
   for(const e of ents)if(e.type==='nema')drawEnt(e);
@@ -2538,7 +2562,7 @@ function drawPause(){
     if(n%2===0){ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(px+2,y-4,pw-4,rh)}
     drawText(ctx,k,cx-6,y,lab&&k===COLL()?'#fff0a0':'#f2c43a',1,'#1a1020','right');
     drawText(ctx,a,cx+6,y,'#fff',1,'#1a1020','left')});
-  drawText(ctx,(TOUCH?'TAP':'E')+': NOTES - '+NOTE_MODES[noteMode],W/2,183,'#c8f0a0',1,null,'center');
+  drawText(ctx,(TOUCH?'TAP':'E')+': NOTES - '+NOTE_MODES[noteMode]+(noteMode===1?' (PAUSES TO READ)':''),W/2,183,'#c8f0a0',1,null,'center');
   drawBookButton(18,PAUSE_BOOK_Y,174,TOUCH?'NOTEBOOK':'N: NOTEBOOK');
   if(mapClosed.has(0)){panel(211,PAUSE_BOOK_Y,171,17);drawText(ctx,TOUCH?'EXTENSION MAP':'R: EXTENSION MAP',296,PAUSE_BOOK_Y+5,'#fff0bb',1,null,'center')}}
 function drawBookButton(x,y,w,label,count=true){ctx.fillStyle='#1a0e06';ctx.fillRect(x-1,y-1,w+2,18);ctx.fillStyle='#7a4a24';ctx.fillRect(x,y,w,16);ctx.fillStyle='#a8703a';ctx.fillRect(x,y,w,2);
