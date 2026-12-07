@@ -299,7 +299,8 @@ function playSong(n){
 function holdLen(arr,i){let n=1;while(arr[(i+n)%arr.length]==='-'&&n<16)n++;return n}
 function musicTick(){
   if(!AC||!song)return;
-  const spb=60/song.bpm/4;
+  const pace=typeof lvl!=='undefined'&&lvl&&lvl.corn&&lvl.corn.running?1.15:1;
+  const spb=60/song.bpm/4/pace;
   if(nextT<AC.currentTime-.3)nextT=AC.currentTime+.02;
   while(nextT<AC.currentTime+.15){
     const s=song,li=step%s.L.length,bi=step%s.B.length,tk=s.L[li],bk=s.B[bi];
@@ -320,39 +321,40 @@ function musicTick(){
    ===================================================================== */
 const keys={},pressed={};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',ArrowDown:'down',KeyS:'down',
-  KeyZ:'jump',Space:'jump',KeyK:'jump',KeyX:'act',KeyC:'bug',ShiftLeft:'act',ShiftRight:'act',KeyJ:'act',Enter:'start',KeyP:'pause',Escape:'pause',KeyM:'mute',KeyN:'book'};
+  KeyZ:'jump',Space:'jump',KeyK:'jump',KeyX:'act',KeyC:'bug',ShiftLeft:'act',ShiftRight:'act',KeyJ:'act',Enter:'start',KeyP:'pause',Escape:'pause',KeyM:'mute',KeyN:'book',KeyE:'education',KeyR:'resume'};
 addEventListener('keydown',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')pressed.up=true;const k=KEYMAP[e.code];if(!k)return;e.preventDefault();initAudio();if(!keys[k])pressed[k]=true;keys[k]=true});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)keys[k]=false});
 /* PRIVATE level skipping (not shown anywhere in the game):
    type BOLETE on the keyboard to unlock it on this browser (type it again to lock).
-   once unlocked: number keys 1-7 jump to that level from the title, pause, game-over or victory screen,
-   and typing FAMINE, BLIGHT, CELL, VIRUS or PCR jumps to level 1, 4, 5, 6 or 7. */
+   once unlocked: number keys 1-8 jump to that level from the title, pause, game-over or victory screen,
+   and typing FAMINE, BLIGHT, CELL, VIRUS, PCR or CORN jumps to level 1, 4, 5, 6, 7 or 8. */
 let cheatBuf='',devSkip=false;try{devSkip=localStorage.getItem('pp_dev')==='1'}catch(e){}
 addEventListener('keydown',e=>{
-  // number keys 1-7 jump straight to that level from the title, pause, game-over or victory screen
-  if(devSkip&&/^[1-7]$/.test(e.key)&&(state==='title'||state==='pause'||state==='gameover'||state==='victory')){initAudio();
+  // number keys 1-8 jump straight to that level from the title, pause, game-over or victory screen
+  if(devSkip&&/^[1-8]$/.test(e.key)&&(state==='title'||state==='pause'||state==='gameover'||state==='victory')){initAudio();
     if(state!=='pause'){lives=DIFF().lives;seeds=0;score=0;tier=0;specs=LEVELS.map(()=>new Set()),diag={}}
-    levelIdx=+e.key-1;checkpoint=null;startLevel(true);arp([262,330,392,523,392,523,659,784],.06,'square',.1);return}
+    campaignActive=false;levelIdx=+e.key-1;checkpoint=null;startLevel(true);arp([262,330,392,523,392,523,659,784],.06,'square',.1);return}
   if(!/^[a-z]$/i.test(e.key))return;
   cheatBuf=(cheatBuf+e.key.toUpperCase()).slice(-6);
   if(cheatBuf.endsWith('BOLETE')){cheatBuf='';devSkip=!devSkip;try{localStorage.setItem('pp_dev',devSkip?'1':'0')}catch(e){}
     initAudio();if(devSkip)arp([523,659,784,1046],.06,'triangle',.15);else arp([784,523],.08,'triangle',.15);return}
   if(!devSkip)return;
-  const jumpTo=cheatBuf.endsWith('FAMINE')?0:cheatBuf.endsWith('BLIGHT')?3:cheatBuf.endsWith('CELL')?4:cheatBuf.endsWith('VIRUS')?5:cheatBuf.endsWith('PCR')?6:-1;
+  const jumpTo=cheatBuf.endsWith('FAMINE')?0:cheatBuf.endsWith('BLIGHT')?3:cheatBuf.endsWith('CELL')?4:cheatBuf.endsWith('VIRUS')?5:cheatBuf.endsWith('PCR')?6:cheatBuf.endsWith('CORN')?7:-1;
   if(jumpTo>=0){cheatBuf='';initAudio();
     if(state==='title'||state==='gameover'||state==='victory'){lives=DIFF().lives;seeds=0;score=0;tier=0;specs=LEVELS.map(()=>new Set()),diag={}}
-    levelIdx=jumpTo;checkpoint=null;startLevel(true);arp([262,330,392,523,392,523,659,784],.06,'square',.1)}
+    campaignActive=false;levelIdx=jumpTo;checkpoint=null;startLevel(true);arp([262,330,392,523,392,523,659,784],.06,'square',.1)}
 });
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();initAudio();const r=cv.getBoundingClientRect(),x=SIDE?(e.clientY-r.top)*W/r.height:(e.clientX-r.left)*W/r.width,y=SIDE?(r.right-e.clientX)*H/r.width:(e.clientY-r.top)*H/r.height;  // sideways: screen down = game right
   if(state==='title'){
+    if(campaignSave&&y>=180&&y<202){pressed.resume=true;return}
     if(y<22&&x>W-92){openBook('title');return}
     if(y>=112&&y<142&&x>=40&&x<W-40){pressed[x<W/2?'left':'right']=true;return}
     pressed.start=true;return}
   if(state==='pick'){const b=PICK.btn;if(x>=b.x&&x<b.x+b.w&&y>=b.y-4&&y<b.y+b.h+4){pressed.start=true;return}
     for(let i=0;i<SCIENTISTS.length;i++){const cx=PICK.x(i);if(x>=cx-36&&x<cx+36&&y>=PICK.y-8&&y<PICK.y+92){if(i!==sciI){setScientist(i);SFX.pop()}return}}return}
   if(state==='quiz'){if(quiz.pick>=0&&quiz.t>40)pressed.start=true;return}
-  if(state==='pause'){if(y>=PAUSE_BOOK_Y-4&&y<PAUSE_BOOK_Y+20&&x>=W/2-86&&x<W/2+86){openBook('pause');return}pressed.pause=true;return}
+  if(state==='pause'){if(y>=178&&y<194){cycleNoteMode();return}if(y>=PAUSE_BOOK_Y-4&&y<PAUSE_BOOK_Y+20&&x>=W/2-86&&x<W/2+86){openBook('pause');return}pressed.pause=true;return}
   if(state==='book'){if(y<26&&x>W-70){pressed.pause=true;return}if(x<W/2)pressed.left=true;else pressed.right=true;return}
   if(state!=='play')pressed.start=true});
 function enableTouch(){if(TOUCH)return;TOUCH=true;
@@ -364,7 +366,7 @@ function enableTouch(){if(TOUCH)return;TOUCH=true;
 function syncMuteBtn(){const b=document.getElementById('muteBtn');if(b)b.textContent=muted?'🔇':'🔊'}
 function rotHint(){const tall=TOUCH&&innerHeight>innerWidth,side=tall&&(INAPP||sideChosen),up=tall&&!side;
   document.body.classList.toggle('portrait',up);if(side!==SIDE){SIDE=side;document.body.classList.toggle('side',side)}resize();
-  try{if(up&&state==='play')state='pause'}catch(e){}}   // turning upright mid-level pauses the game
+  try{if(up&&['play','intro','scope','tmach','puddle','quiz'].includes(state))pauseGame()}catch(e){}}   // turning upright mid-level pauses the game
 document.getElementById('sideBtn').addEventListener('click',()=>{sideChosen=true;rotHint()});
 /* Safari ignores user-scalable=no, so also cancel its pinch gestures and quick double-taps */
 for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -427,11 +429,39 @@ function mkPlayer(tier,f,sc,gl){
     if(gl&&f!==2&&f!==4&&f!==5&&f!==6&&f!==7)R(9,17+b,2,2,hand);   // idle: a full 2x2 gloved hand
   });
 }
+// A separate, hand-pixelled swimming silhouette; the head retains each scientist's identity.
+function mkSwimmer(tier,f,sc,gl){
+  const head=mkPlayer(tier,0,sc,gl);
+  return mk(34,28,({R,P,g})=>{
+    const shirt=tier?'#eef1f5':'#4f9d3a',shade=tier?'#b9c1cf':'#367a2a',hand=gl?'#5a7ae8':sc.skin;
+    const kick=[[16,22],[18,20],[22,16],[20,18]][f];
+    // Flutter kick: bent knees join the hips to two independently moving ankles.
+    for(let i=0;i<2;i++){
+      const y=kick[i],pants=i?'#3b5c8f':'#2a4268';
+      R(10,16,5,4,pants);R(8,Math.min(17,y),3,Math.abs(y-17)+3,pants);R(7,y,3,2,pants);
+      // Long webbed blades taper into a dark ankle strap; no boot-shaped soles.
+      R(2,y-1,3,1,'#70e8cf');R(1,y,7,1,'#70e8cf');R(2,y+1,6,1,'#3eb9ad');R(4,y+2,3,1,'#258b93');
+      R(2,y,4,1,'#d8fff0');R(7,y,2,2,'#24536b');
+    }
+    // Raised shoulders and lower hips give the torso a gentle swimming arch.
+    R(12,14,7,5,shirt);R(17,12,7,5,shirt);R(12,18,6,1,shade);R(19,16,5,1,shade);
+    if(tier){R(11,17,3,3,shirt);P(21,13,'#3a7ae0')}else R(12,16,1,3,'#6a4424');
+    if(tier===2){R(12,10,6,4,'#f0c03a');R(12,13,6,1,'#c08f1c')}
+    // Reach, pull, recover, glide: short readable arm strokes rather than running arms.
+    if(f===0){R(22,14,5,2,shade);R(27,15,4,2,hand)}
+    else if(f===1){R(21,15,3,3,shade);R(23,17,4,2,hand)}
+    else if(f===2){R(18,15,4,3,shade);R(15,17,4,2,hand)}
+    else{R(21,13,4,2,shade);R(25,14,3,2,hand)}
+    g.drawImage(head,0,0,16,13,16,1,16,13);
+  },'#18303b');
+}
 function setScientist(i){sciI=i;SPR.player=SPR.players[i];SPR.playerG=SPR.playersG[i];SPR.playerWhite=SPR.playersWhite[i];try{localStorage.setItem('pp_sci',i)}catch(e){}}
 function buildSprites(){
   SPR.players=SCIENTISTS.map(sc=>[0,1,2].map(t=>[0,1,2,3,4,5,6,7].map(f=>pair(mkPlayer(t,f,sc)))));
   SPR.playersG=SCIENTISTS.map(sc=>[0,1,2].map(t=>[0,1,2,3,4,5,6,7].map(f=>pair(mkPlayer(t,f,sc,1)))));
   SPR.playersWhite=SPR.players.map(pl=>[0,1,2,3,4,5,6,7].map(f=>pair(silhouette(pl[1][f].r,'#ffffff'))));
+  SPR.swimmers=SCIENTISTS.map(sc=>[0,1].map(gl=>[0,1,2].map(t=>[0,1,2,3].map(f=>pair(mkSwimmer(t,f,sc,gl))))));
+  SPR.swimmersWhite=SPR.swimmers.map(gls=>gls.map(ts=>ts.map(fs=>fs.map(pair0=>pair(silhouette(pair0.r,'#ffffff'))))));
   setScientist(sciI);
   // Fusarium macroconidium walker: canoe/sickle shape, several septa, foot cell at the back
   const spore=(f)=>mk(14,24,({R,P})=>{
@@ -658,6 +688,7 @@ function buildSprites(){
    THEMES: tiles + parallax backgrounds
    ===================================================================== */
 const THEMES={
+  corn:{grass:'#9dcc59',grassL:'#dcf69a',grassD:'#4b8438',dirt:'#437443',dirtD:'#2c543d',dirtL:'#639a4c',sky:[[0,'#194b49'],[.5,'#438465'],[1,'#a5cd78']],music:'field',name:'DEWDROP DIVE',flat:1},
   field:{grass:'#5cb83a',grassL:'#8ad85a',grassD:'#3a8a2a',dirt:'#8a5a34',dirtD:'#6a4224',dirtL:'#a8744a',sky:[[0,'#3f9be6'],[.7,'#9fd8fa'],[1,'#d6f2ff']],music:'field',name:'TOMATO FIELDS'},
   greenhouse:{grass:'#4a9a6a',grassL:'#7ac890',grassD:'#2f6e4a',dirt:'#5c4a3a',dirtD:'#40342a',dirtL:'#76624a',sky:[[0,'#8ccac0'],[1,'#e4f6ef']],music:'greenhouse',name:'THE SOGGY GREENHOUSE'},
   lab:{grass:'#3a4652',grassL:'#6a7a88',grassD:'#20282f',dirt:'#c4ced6',dirtD:'#a2b0bb',dirtL:'#dfe6eb',sky:[[0,'#c8d6de'],[1,'#e8eef2']],music:'lab',name:'THE CLEAN PLANT LAB',flat:1,lab:1},
@@ -681,7 +712,6 @@ function makeTiles(th,seed){
     for(let i=2;i<14;i++){P(i,i,'#8a5a2a');P(i+1,i,'#8a5a2a')}R(2,5,12,1,'#9a6a32');R(2,10,12,1,'#9a6a32');P(2,2,'#e8c080');P(13,2,'#e8c080');P(2,13,'#5a3410');P(13,13,'#5a3410')},null);
   // Same T-streak culture in ordinary light and a stylized fluorescent hit state.
   const streakPlate=(lit,fr)=>mk(16,16,({R,P,E})=>{
-    R(0,0,16,16,'#25364e');
     E(8,8,7.8,7.8,lit?'#508bbb':'#7f92ad');
     E(8,8,6.8,6.8,lit?'#8adbee':'#d6dfe8');
     E(8,8,5.8,5.8,lit?'#142759':'#b4a273');
@@ -743,6 +773,13 @@ function makeTiles(th,seed){
   TL.cull={l:cull('l',seed+1),m:[cull('m',seed+2),cull('m',seed+3)],r:cull('r',seed+4)};
   TL.water=[0,1].map(fr=>mk(16,16,({R,P})=>{R(0,3,16,13,'rgba(70,140,200,0.72)');R(0,3,16,1,'#bfe6ff');for(let x=0;x<16;x++){if((x+fr*4)%8<3)P(x,2,'#bfe6ff')}P((5+fr*6)%16,7,'#d8f2ff');P((11+fr*3)%16,11,'#d8f2ff')},null));
   TL.waterD=mk(16,16,({R,P})=>{R(0,0,16,16,'rgba(40,100,170,0.8)');P(4,5,'#7ab8e8');P(12,10,'#7ab8e8')},null);
+  if(th===THEMES.corn){
+    TL.bacteria=[0,1,2,3].map(f=>pair(cornBacteriumSprite(f)));
+    const vein=mk(16,16,({R,P})=>{R(0,0,16,16,'#4e803d');R(0,0,16,3,'#b6dc6d');R(0,3,16,1,'#305e35');for(let x=2;x<16;x+=5){R(x,5,1,11,'#749b48');P(x+1,7,'#91b755')}},null);
+    TL.top=[vein,vein,vein];TL.stone=mk(16,16,({R,P})=>{R(0,0,16,16,'#365f40');R(0,6,16,1,'#456f46');P(5,11,'#527d4c');P(13,2,'#527d4c')},null);
+    TL.plat=mk(16,16,({R,P})=>{R(0,0,16,4,'#3b633c');R(0,0,16,2,'#d4ea95');for(let x=1;x<16;x+=4)P(x,3,'#83ae5d')},null);
+    TL.sample=mk(12,12,({R,P,E})=>{R(2,0,8,2,'#e9f6f4');R(3,2,6,9,'#c1e6df');R(4,3,4,7,'#355f51');E(6,6,2,3,'#b4dd73');R(6,4,1,5,'#f2f4b2');P(4,3,'#ffffff')});
+  }
   return TL;
 }
 function bgLayers(name){
@@ -855,6 +892,12 @@ function bgLayers(name){
    TEXT CONTENT (the teaching!)
    ===================================================================== */
 const NOTES={
+  cornswim:"DEWDROP DIVE! TAP JUMP TO PADDLE; HOLD TO REPEAT. RELEASE TO SINK. DOWN: DIVE. X / B: BUBBLE DASH!",
+  corntriangle:"DISEASE TRIANGLE: A SUSCEPTIBLE HOST, A COMPATIBLE PATHOGEN, AND FAVORABLE CONDITIONS MUST MEET.",
+  cornwet:"WATER CONNECTS THE LEAF SURFACE. RAIN AND OVERHEAD IRRIGATION CAN SPLASH BACTERIA TO NEW LEAVES.",
+  corndry:"WATERING OFF! THE LEAF DRIES AND NEW INFECTIONS ARE LESS FAVORED. EXISTING LESIONS DO NOT HEAL.",
+  bacterium:"BACTERIAL LEAF STREAK: XANTHOMONAS INFECTS CORN. DODGE THESE RODS; MANY OTHER BACTERIA ARE HARMLESS.",
+
   spore:"FUSARIUM SPORES! BANANA-SHAPED SPORES SPLIT INTO CELLS BY CROSS-WALLS. WILT FUSARIUM CAN LAST YEARS IN SOIL.",
   beetle:"CUCUMBER BEETLE! IT SPREADS BACTERIAL WILT. INSECTS THAT CARRY PATHOGENS ARE CALLED VECTORS.",
   nema:"ROOT-KNOT NEMATODE! A TINY ROUNDWORM THAT PIERCES ROOTS AND MAKES THEM SWELL INTO KNOTS (GALLS).",
@@ -1025,7 +1068,7 @@ function quizAnswer(i){const q=quiz,b=q.blocks[i];q.pick=i;q.at=q.t;addBook('cas
   if(i===q.a){diag[levelIdx]=1;lives++;score+=1000;SFX.oneup();ftxt.push({x:b.x+b.w/2,y:b.y-10,s:'+1 LIFE!',t:80});
     for(let k=0;k<40;k++)parts.push({x:b.x+b.w/2,y:b.y,vx:(rand()-.5)*4,vy:-rand()*4-1,g:.12,life:40+rand()*30,col:['#f2c43a','#5cb83a','#e86a9a','#8fd0ec','#fff'][k%5],sz:2})}
   else{diag[levelIdx]=diag[levelIdx]||0;SFX.hurt();puff(b.x+b.w/2,b.y+b.h/2,'#ff7a6a',12,2)}}
-function finishQuiz(){quiz=null;levelIdx++;checkpoint=null;if(levelIdx>=LEVELS.length){state='victory';vicT=0;playSong('title')}else startLevel(true)}
+function finishQuiz(){quiz=null;levelIdx++;checkpoint=null;if(levelIdx>=LEVELS.length){clearCampaign();state='victory';vicT=0;playSong('title')}else startLevel(true)}
 const ovl=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function updateQuiz(){const q=quiz,p=player;q.t++;
   playerControls(p);
@@ -1120,7 +1163,7 @@ const LESSONS=[
 /* =====================================================================
    LEVELS
    ===================================================================== */
-const SOLID=new Set(['r','#','S','C','?','P','L','Q','U','p','q','E','Y','B','b','K']);
+const SOLID=new Set(['I','r','#','S','C','?','P','L','Q','U','p','q','E','Y','B','b','K']);
 class LB{
   constructor(w){this.w=w;this.t=Array.from({length:ROWS},()=>Array(w).fill('.'));this.sp=[];this.specN=0}
   s(x,y,c){if(x>=0&&x<this.w&&y>=0&&y<ROWS)this.t[y][x]=c}
@@ -1144,13 +1187,13 @@ function levelFamine(){
   const wall=(x,h)=>{for(let y=12-h;y<12;y++)B.s(x,y,'S')};          // dry-stone walls
   B.gnd(0,34);B.coins(6,9,3);B.blk(10,8,'?P?');B.e('tuber',16);wall(20,2);B.e('tuber',24);
   B.plat(27,8,3);B.e('spec',28,5);B.coins(31,10,2);
-  B.water(35,38);B.e('zoo',36,12);B.plat(36,8,2);
+  B.water(35,38);B.plat(36,8,2);
   B.gnd(39,80);B.e('fog',46,5);B.blk(49,8,'CEC');B.e('tuber',53);B.e('tuber',56);B.spk(59,60);wall(63,2);wall(64,3);B.coins(63,6,2);
   B.e('tuber',68);B.e('check',72);
-  B.water(81,84);B.e('zoo',82,12);B.e('zoo',84,12);B.plat(82,8,2);
+  B.water(81,84);B.e('zoo',82,12);B.plat(82,8,2);
   B.gnd(85,130);B.stair(88,3,1);B.e('tuber',93);B.blk(95,8,'?L?');B.e('fog',99,5);B.e('tuber',101);B.spk(104,106);
   B.plat(110,8,3);B.plat(114,5,3);B.e('spec',115,2);B.e('tuber',113);B.e('tuber',122);B.blk(125,8,'E');
-  B.water(131,134);B.e('zoo',132,12);B.e('zoo',133,12);B.plat(132,8,1);
+  B.water(131,134);B.plat(132,8,1);
   B.gnd(135,205);B.e('check',138);B.e('fog',143,5);B.spk(146,148);B.e('tuber',151);B.e('tuber',157);
   B.blk(160,8,'C?C');B.e('spec',161,5);wall(166,2);B.e('tuber',170);B.e('tuber',173);B.blk(176,8,'E');B.coins(180,10,4);B.e('goal',190);
   return B;
@@ -1261,7 +1304,44 @@ function level5(){
   B.plat(186,8,3);B.plat(194,8,3);for(let y=0;y<12;y++)B.s(207,y,'S');
   return B;
 }
-const LEVELS=[levelFamine,level1,level2,level3,levelCell,level4,level5];
+// Bacterial leaf streak: Nebraska Extension; PHYTO-01-20-0018-PER.
+// Water films are enlarged for play; the drying transition compresses time.
+function levelCorn(){
+  const B=new LB(128);B.theme='corn';B.label='CORN';B.start=[3,11];B.gnd(0,127);
+  // Launch ledge and a roomy first droplet: an arc teaches swimming strokes.
+  B.blk(3,8,'P');
+  for(const [x,y]of [[8,9],[10,7],[12,5],[15,4],[18,5],[21,7]])B.s(x,y,'o');
+  B.e('spec',20,5);
+  // Secret grotto: a low leaf fold, with a two-tile opening to dive through.
+  B.blk(26,8,'SSS..SSSSSS');B.blk(26,9,'S');B.blk(26,10,'S');B.blk(36,9,'S');B.blk(36,10,'S');
+  B.e('spec',34,10);B.e('life',32,10);B.coins(30,10,3);
+  // Rounded central ridge separates genuinely different upper and lower routes.
+  B.blk(41,7,'SS');B.blk(43,6,'SS');
+  for(let x=43;x<=73;x++){B.s(x,7,'S');if(x>44&&x<72)B.s(x,6,'S')}
+  B.blk(74,7,'SS');
+  B.coins(46,3,5);B.coins(59,3,5);B.e('spec',62,3);B.e('bacterium',54,5);
+  B.coins(44,9,5);B.coins(58,9,5);B.coins(69,9,4);
+  B.e('bacterium',53,10);B.e('bacterium',68,10);
+  // Reunion pool: land to save before the switch and the drying escape.
+  B.e('check',83);B.plat(84,9,4);B.blk(91,8,'I');
+  // Escape: descend under an arch, then rise over a leaf fold to the dry tip.
+  for(let x=98;x<=100;x++)for(let y=0;y<=6;y++)B.s(x,y,'S');
+  for(let x=106;x<=108;x++)for(let y=9;y<12;y++)B.s(x,y,'S');
+  B.s(96,7,'o');B.s(97,8,'o');B.coins(98,9,3);B.s(102,8,'o');B.s(103,7,'o');B.coins(104,6,2);B.coins(110,6,4);
+  B.e('goal',119);
+  return B;
+}
+SPECS.push([
+  'BACTERIAL LEAF STREAK OF CORN: XANTHOMONAS VASICOLA PV. VASCULORUM. LESIONS ARE LONG WITH WAVY EDGES.',
+  'HIDDEN LEAF POCKET! BACTERIA CAN SHELTER ON LEAVES. DRYING REDUCES RISK BUT DOES NOT STERILIZE A LEAF.',
+  'BREAK THE TRIANGLE: SHORTER LEAF WETNESS CAN REDUCE INFECTION OPPORTUNITIES. DRYING DOES NOT CURE LESIONS.'
+]);
+CASES.push([
+  {q:'CORN AND ITS BACTERIAL PATHOGEN ARE STILL PRESENT. YOU REDUCE LEAF WETNESS. WHICH CORNER OF THE DISEASE TRIANGLE CHANGED?',o:['THE ENVIRONMENT','THE HOST','THE PATHOGEN'],a:0,e:'REDUCING LEAF WETNESS MAKES CONDITIONS LESS FAVORABLE FOR INFECTION. THE HOST AND PATHOGEN CAN STILL BE PRESENT.'},
+  {q:'A CORN LEAF DRIES AFTER IRRIGATION STOPS. WHAT SHOULD YOU EXPECT?',o:['ALL LESIONS DISAPPEAR','LESS FAVORABLE INFECTION CONDITIONS','ALL BACTERIA DIE'],a:1,e:'DRYING CAN LIMIT FURTHER INFECTION, BUT DOES NOT REPAIR EXISTING LESIONS OR ELIMINATE EVERY BACTERIUM.'}
+]);
+LESSONS.push('A SUSCEPTIBLE HOST, A COMPATIBLE PATHOGEN, AND FAVORABLE CONDITIONS COMPLETE THE DISEASE TRIANGLE. CHANGE CONDITIONS TO REDUCE DISEASE RISK.');
+const LEVELS=[levelFamine,level1,level2,level3,levelCell,level4,level5,levelCorn];
 
 /* =====================================================================
    GAME STATE
@@ -1285,13 +1365,45 @@ try{if(localStorage.getItem('pp_lv')!=='3'){const up=k=>k.replace(/^(spec|case)_
   localStorage.setItem('pp_book',JSON.stringify(book));localStorage.setItem('pp_seen',JSON.stringify(seenNotes));localStorage.setItem('pp_lv','3')}}catch(e){}
 for(const k of book)seenNotes[k]=1;
 function markSeen(k){seenNotes[k]=1;if(/^win/.test(k))return;try{localStorage.setItem('pp_seen',JSON.stringify(Object.fromEntries(Object.keys(seenNotes).filter(x=>!/^win/.test(x)).map(x=>[x,1]))))}catch(e){}}
+let wallets={field:0,cell:0,mol:0,corn:0},walletKey='field',lvlCollected=0;
+const currencyKey=theme=>['cell','mol','corn'].includes(theme)?theme:'field';
 let timer=0,lvlKills=0,bossRef=null,lightning=0,ftxt=[];
 const tileCache={};
 
-function newGame(){lives=DIFF().lives;seeds=0;score=0;tier=0;levelIdx=0;checkpoint=null;specs=LEVELS.map(()=>new Set()),diag={};startLevel(true)}
+let pauseFrom='play';
+function pauseGame(){pauseFrom=state;state='pause'}
+let campaignActive=false,campaignSave=null;
+function validCampaign(v){
+  return v&&v.v===1&&Number.isInteger(v.level)&&v.level>=0&&v.level<LEVELS.length&&
+    Number.isInteger(v.lives)&&v.lives>0&&v.lives<10000&&Number.isFinite(v.score)&&v.score>=0&&
+    Number.isInteger(v.diff)&&v.diff>=0&&v.diff<3&&Number.isInteger(v.sci)&&!!SCIENTISTS[v.sci]&&
+    Number.isInteger(v.tier)&&v.tier>=0&&v.tier<=2&&Array.isArray(v.specs)&&v.specs.length===LEVELS.length&&
+    v.specs.every((a,l)=>Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<SPECS[l].length))&&
+    v.wallets&&['field','cell','mol','corn'].every(k=>Number.isInteger(v.wallets[k])&&v.wallets[k]>=0&&v.wallets[k]<100)&&
+    (!v.checkpoint||(v.checkpoint.level===v.level&&LEVELS[v.level]().sp.some(e=>e.type==='check'&&e.x===v.checkpoint.x)));
+}
+try{const v=JSON.parse(localStorage.getItem('pp_campaign')||'null');if(validCampaign(v))campaignSave=v}catch(e){}
+function saveCampaign(phase='level'){
+  if(!campaignActive||lives<=0)return;
+  wallets[walletKey]=seeds;
+  const v={v:1,level:levelIdx,lives,score,tier,diff:diffI,sci:sciI,checkpoint:checkpoint?{...checkpoint}:null,
+    gloves:!!player.gloves,specs:specs.map(s=>[...s]),wallets:{...wallets},diag:{...diag},collected:lvlCollected,timer,kills:lvlKills,phase};
+  try{localStorage.setItem('pp_campaign',JSON.stringify(v));campaignSave=v}catch(e){}
+}
+function clearCampaign(){if(!campaignActive)return;campaignSave=null;campaignActive=false;try{localStorage.removeItem('pp_campaign')}catch(e){}}
+function continueCampaign(){
+  const v=campaignSave;if(!validCampaign(v))return;
+  campaignActive=false;levelIdx=v.level;lives=v.lives;score=v.score;tier=v.tier;diffI=v.diff;setScientist(v.sci);
+  specs=v.specs.map(a=>new Set(a));diag=v.diag||{};checkpoint=v.checkpoint?{...v.checkpoint}:null;
+  wallets={...v.wallets};walletKey=currencyKey(LEVELS[levelIdx]().theme);seeds=wallets[walletKey];
+  startLevel(!checkpoint);player.gloves=!!v.gloves;lvlCollected=v.collected||0;timer=v.timer||0;lvlKills=v.kills||0;
+  if(v.phase==='quiz')startQuiz();campaignActive=true;
+}
+function newGame(){campaignActive=true;wallets={field:0,cell:0,mol:0,corn:0};walletKey='field';lives=DIFF().lives;seeds=0;score=0;tier=0;levelIdx=0;checkpoint=null;specs=LEVELS.map(()=>new Set()),diag={};startLevel(true)}
 function startLevel(full){
-  const B=LEVELS[levelIdx]();
-  lvl={w:B.w,t:B.t,theme:B.theme,spawns:B.sp.map(s=>({...s,done:false})),arena:B.arena,room:B.room||null,wallL:null,bossStarted:false,bossDone:false,bumps:{},petriLit:{},
+  wallets[walletKey]=seeds;
+  const B=LEVELS[levelIdx]();walletKey=currencyKey(B.theme);seeds=wallets[walletKey]||0;
+  lvl={w:B.w,t:B.t,theme:B.theme,spawns:B.sp.map(s=>({...s,done:false})),arena:B.arena,room:B.room||null,wallL:null,bossStarted:false,bossDone:false,bumps:{},petriLit:{},corn:B.theme==='corn'?{off:false,dry:0,seen:0,secret:false,running:false,escaped:false,escapeT:0,retries:0,strokes:0,dived:false,dashed:false}:null,
     scope:!!B.scope,tmach:!!B.tmach,label:B.label,defenseAt:B.defenseAt,hrAt:B.hrAt,nucX:B.nucX!=null?B.nucX*T+8:null,ros:false,hr:null,bounce:{}};
   if(!tileCache[B.theme])tileCache[B.theme]={tiles:makeTiles(THEMES[B.theme],levelIdx*31+7),bg:bgLayers(B.theme)};
   TL=tileCache[B.theme].tiles;BG=tileCache[B.theme].bg;
@@ -1307,9 +1419,9 @@ function startLevel(full){
   if(B.defenseAt!=null&&sx>=B.defenseAt)lvl.ros=true;
   player={x:sx*T+3,y:B.start[1]*T+T-22,w:10,h:22,vx:0,vy:0,dir:1,onGround:false,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
   cam.x=clamp(player.x-W*.4,0,lvl.w*T-W);
-  if(full){lvlKills=0;timer=0}
+  if(full){lvlKills=0;timer=0;lvlCollected=0}
   if(tier<DIFF().startTier)tier=DIFF().startTier;
-  state='intro';introT=full?260:150;introFull=full;
+  state='intro';introT=full?260:150;introFull=full;saveCampaign();
   playSong(null);
 }
 let introT=0,introFull=true,clearT=0,goT=0,vicT=0,dieT=0,titleT=0;
@@ -1347,8 +1459,9 @@ function bump(tx,ty){
   if(c==='?'||c==='P'||c==='L'||c==='Q')lvl.petriLit[tx+','+ty]=true;
   for(const e of ents)if(e.enemy&&!e.dead&&!e.knocked&&Math.abs(e.y+e.h-ty*T)<3&&e.x+e.w>tx*T&&e.x<tx*T+T)knock(e,0);
   if(lvl.t[ty-1]&&lvl.t[ty-1][tx]==='o'){lvl.t[ty-1][tx]='.';gainSeed(tx*T+8,(ty-1)*T)}
+  if(c==='I'){stopCornWater();return}
   if(c==='?'){lvl.t[ty][tx]='U';ents.push({type:'pop',x:tx*T+2,y:ty*T-14,w:12,h:14,vy:-5,t:0});gainSeed();note('petri')}
-  else if(c==='P'||c==='L'||c==='Q'){lvl.t[ty][tx]='U';const it=c==='L'?'life':c==='Q'?'sprayer':(tier===0||lvl.theme==='cell'?'coat':'sprayer');
+  else if(c==='P'||c==='L'||c==='Q'){lvl.t[ty][tx]='U';const it=c==='L'?'life':c==='Q'?'sprayer':(tier===0||lvl.theme==='cell'||lvl.theme==='corn'?'coat':'sprayer');
     ents.push({type:it,item:true,x:tx*T+(it==='life'?2:1),y:ty*T,w:it==='life'?12:14,h:14,vx:0,vy:0,dir:1,emerge:16,t:0});SFX.sprout();note('petri')}
   else if(c==='E'){lvl.t[ty][tx]='U';triggerEnv();puff(tx*T+8,ty*T,'#b0e0ff',10,2)}
   else if(c==='K'){if(lvl.ros){lvl.t[ty][tx]='U';sealHaus(tx*T+8)}else{SFX.bump();ftxt.push({x:tx*T+8,y:ty*T-6,s:'DEFENSES OFF',t:50});note('kwait')}}
@@ -1357,8 +1470,8 @@ function bump(tx,ty){
     else SFX.bump()}
   else SFX.bump();
 }
-function gainSeed(x,y){seeds++;score+=10;SFX.beetle();if(seeds>=100){seeds-=100;lives++;SFX.oneup()}
-  const th=lvl&&lvl.theme;if(th==='mol')note('dntp');else if(th==='cell')note('atp');else{note('bug');if(seeds>=5)note('canrelease')}
+function gainSeed(x,y){seeds++;lvlCollected++;score+=10;SFX.beetle();if(seeds>=100){seeds-=100;lives++;SFX.oneup()}
+  const th=lvl&&lvl.theme;if(th==='mol')note('dntp');else if(th==='cell')note('atp');else if(th!=='corn'){note('bug');if(seeds>=5)note('canrelease')}
   if(x!==undefined)for(let i=0;i<5;i++)parts.push({x,y:y+6,vx:(rand()-.5)*2,vy:-rand()*2,g:.05,life:25,col:th==='mol'?'#fff0a0':th==='cell'?'#8fd0ec':'#ff8a70',sz:1})}
 /* cell defenses: a callose papilla seals the nearest haustorium; an oxidative burst damages one */
 function sealHaus(x){let best=null,bd=230;for(const e of ents)if(e.type==='haus'&&e.st!=='sealed'){const d=Math.abs(e.x+8-x);if(d<bd){bd=d;best=e}}
@@ -1368,8 +1481,21 @@ function hitHaus(o){o.hp--;puff(o.x+8,o.y+o.h-8,'#ffb040',8,1.6);tone(300,.08,'s
   if(o.hp<=0){o.st='sealed';o.enemy=false;score+=300;lvlKills++;ftxt.push({x:o.x+8,y:o.y+o.h-6,s:'RETREAT!',t:50})}}
 
 /* ---------- notes ---------- */
-function note(k,text,kind){if(!text){if(seenNotes[k]||noteQ.length>=2)return;markSeen(k);addBook(k)}
-  const n={text:text||NOTES[k],t:0,spec:!!text,kind};if(kind){if(noteQ.length&&noteQ[0].kind)noteQ.shift();noteQ.unshift(n)}else noteQ.push(n)}
+const NOTE_MODES=['ADVENTURE','LEARNING','MINIMAL'];
+let noteMode=0;try{const v=+localStorage.getItem('pp_notes');if(Number.isInteger(v)&&v>=0&&v<3)noteMode=v}catch(e){}
+const ESSENTIAL_NOTES=new Set(['cornswim','corndry','boss','sprayer','check','cull','bugspray','nemaspray','virspray','pcr','refold','bleach','rnaseboss','canrelease','rnasestun','rnasetough','rnaseheal','gloves','haus','effector','nucleus','defense','rosburst','kwait','hr']);
+function cycleNoteMode(){noteMode=(noteMode+1)%3;noteQ=[];try{localStorage.setItem('pp_notes',String(noteMode))}catch(e){}SFX.pop()}
+function note(k,text,kind){
+  if(!text){if(seenNotes[k])return;markSeen(k);addBook(k)}
+  const body=text||NOTES[k];if(!body)return;
+  const essential=!!kind||ESSENTIAL_NOTES.has(k)||/^win/.test(k);
+  if(noteMode===2&&!essential)return;
+  const compact=noteMode===0&&!essential;
+  const title=compact?(k?(bookEntry(k)||{}).t:body.split(/[!:]/)[0]):'';
+  const n={text:body,t:0,spec:!!text,kind,compact,title:(title||'NEW DISCOVERY').slice(0,34),duration:compact?150:essential?270:340};
+  // Discoveries are already saved above, even when a notification cannot fit.
+  if(essential){if(noteQ.length>=2)noteQ.pop();noteQ.unshift(n)}else if(noteQ.length<2)noteQ.push(n);
+}
 
 /* ---------- environment ("weather") blocks ---------- */
 const ENV={
@@ -1398,6 +1524,8 @@ const ENV_POOL={field:['rain','breeze','sun','copper','mulch'],greenhouse:['humi
 let env=null,lastEnv=null;
 const envSpd=()=>(env?ENV[env.k].spd:1)*DIFF().spd;
 const envHas=k=>env&&env.k===k;
+// Ireland is the introductory stage: quarter-rate blight drops, including drizzle.
+const blightDropDelay=frames=>frames*(lvl.theme==='famine'?4:1);
 const onScreen=e=>e.x+e.w>cam.x&&e.x<cam.x+W;
 function triggerEnv(){
   const pool=ENV_POOL[lvl.theme].filter(k=>k!==lastEnv),k=pool[Math.floor(rand()*pool.length)],d=ENV[k];
@@ -1424,7 +1552,7 @@ function updateEnv(){
     for(let ty=1;ty<ROWS;ty++)if(solidAt(tx,ty)&&!solidAt(tx,ty-1)&&tileAt(tx,ty-1)==='.'){ents.push({type:'rnase',enemy:true,stomp:true,hp:2,x:tx*T+2,y:ty*T-10,w:12,h:10,vx:0,vy:-3,dir:-1,t:0,noted:1});puff(tx*T+8,ty*T,'#ffc0c8',10,2);break}}
   if(env.k==='leak'&&env.t%150===75&&ents.filter(e=>e.type==='amplicon'&&!e.dead&&!e.knocked).length<5){const by=60+rand()*90;
     ents.push({type:'amplicon',enemy:true,stomp:true,fly:true,x:cam.x+W+8,y:by,w:16,h:8,vx:-.6,vy:0,dir:-1,t:0,homeX:cam.x+W*.5,baseY:by,noted:1})}
-  if(env.k==='coolwet'&&env.t%170===85)ents.push({type:'sporangium',enemy:true,stomp:false,x:cam.x+W*(.4+rand()*.5),y:-12,w:8,h:10,vx:-.4,vy:1,t:0});
+  if(env.k==='coolwet'&&env.t%blightDropDelay(170)===blightDropDelay(85))ents.push({type:'sporangium',enemy:true,stomp:false,x:cam.x+W*(.4+rand()*.5),y:-12,w:8,h:10,vx:-.4,vy:1,t:0});
 }
 
 /* ---------- particles ---------- */
@@ -1437,6 +1565,7 @@ function updateParticles(){for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p
 function spawnFrom(s){
   const px=s.x*T,by=(s.y+1)*T;let e={type:s.type,t:0,dir:-1,vx:0,vy:0,enemy:true,stomp:true,id:s.sid};
   switch(s.type){
+    case 'bacterium':Object.assign(e,{w:18,h:12,stomp:false,homeX:px,baseY:s.y*T+(s.y>=10?12:0)});break;
     case 'spore':Object.assign(e,{w:10,h:20});break;
     case 'beetle':Object.assign(e,{w:14,h:10,fly:true,homeX:px,baseY:by-12,vx:-.6});break;
     case 'nema':Object.assign(e,{w:10,h:0,st:'hide',cd:30,gy:12*T});e.x=px+3;e.y=e.gy;ents.push(e);return;
@@ -1451,7 +1580,8 @@ function spawnFrom(s){
     case 'icosa':Object.assign(e,{w:12,h:12,fly:true,virus:true,homeX:px,baseY:s.y*T,vx:-.4});break;
     case 'mildew':Object.assign(e,{w:26,h:14,fly:true,homeX:px,baseY:s.y*T,vx:.4,cd:60});break;
     case 'tuber':Object.assign(e,{w:14,h:11});break;
-    case 'fog':Object.assign(e,{w:30,h:14,fly:true,homeX:px,baseY:s.y*T,vx:-.35,cd:150});break;
+    case 'fog':Object.assign(e,{w:30,h:14,fly:true,homeX:px,baseY:s.y*T,vx:-.35,cd:blightDropDelay(150)});break;
+    case 'life':Object.assign(e,{w:12,h:14,enemy:false,item:true});break;
     case 'spec':Object.assign(e,{w:14,h:12,enemy:false,item:true,baseY:s.y*T+2});break;
     case 'gloves':Object.assign(e,{w:14,h:14,enemy:false,item:true,baseY:s.y*T+1});break;
     case 'check':Object.assign(e,{w:12,h:40,enemy:false,active:!!s.active,cx:s.x});e.x=px+2;e.y=12*T-40;ents.push(e);return;
@@ -1475,8 +1605,19 @@ function updateEnt(e){
   if(e.knocked){e.vy+=.3;e.x+=e.vx;e.y+=e.vy;if(e.y>H+40)e.remove=true;return}
   if(e.dead){if(--e.dt<=0)e.remove=true;return}
   const px=player.x+player.w/2,ex=e.x+e.w/2;
-  if(e.enemy&&!e.noted&&e.x<cam.x+W-24&&NOTES[e.type]&&(seenNotes[e.type]||noteQ.length<2)){e.noted=1;note(e.type)}
+  if(e.enemy&&!e.noted&&e.x<cam.x+W-24&&NOTES[e.type]){e.noted=1;note(e.type)}
   switch(e.type){
+    case 'bacterium':{
+      const wet=cornPoolAt(e.homeX+9),phase=(e.t+Math.floor(e.homeX))%120;
+      e.enemy=!!wet;
+      if(wet){
+        // Brief pauses followed by short runs, rather than a fish-like sine patrol.
+        if(phase===0||Math.abs(e.x-e.homeX)>32)e.dir=e.x>e.homeX?-1:1;
+        e.vx=phase<38?0:e.dir*(e.baseY>=160?.38:.65)*DIFF().spd;moveX(e);
+        e.y=Math.max(wet.y+8,e.baseY+Math.round(Math.sin(e.t*.04)*(e.baseY>=160?2:4)));
+      }else{e.y=12*T-e.h;e.vx=0}
+      break}
+
     case 'spore':walk(e,.45*envSpd());break;
     case 'tmv':walk(e,.4*envSpd());break;
     case 'rnase':{
@@ -1521,7 +1662,7 @@ function updateEnt(e){
     case 'fog':{
       if(Math.abs(e.x-e.homeX)>64)e.vx=-Math.sign(e.x-e.homeX)*.35;
       e.x+=e.vx*envSpd();e.dir=e.vx<0?-1:1;e.y=e.baseY+Math.sin(e.t*.03)*5;if(envHas('coolwet'))e.cd--;
-      if(--e.cd<=0&&Math.abs(px-ex)<140){e.cd=envHas('breeze')?420:280;ents.push({type:'sporangium',enemy:true,stomp:false,x:ex-4,y:e.y+e.h-2,w:8,h:10,vx:px<ex?-.5:.5,vy:.5,t:0})}
+      if(--e.cd<=0&&Math.abs(px-ex)<140){e.cd=blightDropDelay(envHas('breeze')?420:280);ents.push({type:'sporangium',enemy:true,stomp:false,x:ex-4,y:e.y+e.h-2,w:8,h:10,vx:px<ex?-.5:.5,vy:.5,t:0})}
       break}
     case 'pellet':e.vy=Math.min(e.vy+.04,1.5);e.y+=e.vy;e.x+=Math.sin(e.t*.12)*.5;
       if(solidAt(Math.floor((e.x+2)/T),Math.floor((e.y+4)/T))||e.y>H){puff(e.x+2,e.y+3,'#f0f0e8',5);e.remove=true}break;
@@ -1659,7 +1800,7 @@ function updateWarp(){const p=player,w=p.warp,R=lvl.room;w.t++;
       p.warp={ph:'rise',clipY:top*T,t:0};tone(110,.4,'square',.07,520)}
     return}
   if(w.ph==='rise'){p.y-=1;if(p.y+p.h<=w.clipY){p.y=w.clipY-p.h;p.warp=null;p.onGround=true}}}
-const canSpray=()=>lvl&&lvl.theme==='cell'?!!lvl.ros:tier===2;
+const canSpray=()=>lvl&&lvl.theme==='corn'?false:lvl&&lvl.theme==='cell'?!!lvl.ros:tier===2;
 function playerControls(p){
   const L=keys.left,Rt=keys.right;p.hold=(L!==Rt)?(p.hold||0)+1:0;   // touch: holding a direction for half a second breaks into a run
   const max=keys.act||(TOUCH&&p.hold>30)?MAXR:MAXW,acc=p.onGround?ACC_G:ACC_A;
@@ -1675,7 +1816,7 @@ function playerControls(p){
 }
 function updatePlayer(){
   if(player.warp){updateWarp();return}
-  const p=player;playerControls(p);
+  const p=player;if(!cornSwim(p))playerControls(p);
   const rel=!inLab()&&((pressed.act&&keys.down)||pressed.bug);
   if(rel)releaseBug();
   else if(p.gloves&&pressed.act){if(ents.filter(e=>e.type==='fire').length<2){
@@ -1739,24 +1880,26 @@ function update(){
   if(pressed.mute){muted=!muted;syncMuteBtn();if(master)master.gain.value=muted?0:.45;muteT=80;try{localStorage.setItem('pp_mute',muted?'1':'0')}catch(e){}}
   if(muteT>0)muteT--;
   if(TOUCH){const bb=document.getElementById('bugBtn'),v=inLab()&&state!=='title'&&state!=='pick'?'none':'flex';if(bb&&bb.style.display!==v)bb.style.display=v}
+  if(pressed.pause&&['play','intro','scope','tmach','puddle','quiz'].includes(state)){pauseGame();return}
   switch(state){
-    case 'title':titleT++;if(!songName&&AC)playSong('title');if(pressed.book){openBook('title');break}
+    case 'title':if(pressed.resume&&campaignSave){initAudio();continueCampaign();break}titleT++;if(!songName&&AC)playSong('title');if(pressed.book){openBook('title');break}
       if(pressed.left||pressed.right){diffI=(diffI+(pressed.right?1:2))%3;try{localStorage.setItem('pp_diff',diffI)}catch(e){}initAudio();SFX.pop()}if(pressed.start||pressed.jump){initAudio();state='pick';SFX.pop()}break;
     case 'pick':titleT++;if(!songName&&AC)playSong('title');
       if(pressed.left||pressed.right){setScientist((sciI+(pressed.right?1:SCIENTISTS.length-1))%SCIENTISTS.length);SFX.pop()}
       if(pressed.pause){state='title';break}
       if(pressed.start||pressed.jump){initAudio();newGame()}break;
-    case 'intro':introT--;if(introT<=0||(introT<(introFull?200:110)&&(pressed.start||pressed.jump))){if(lvl.scope&&introFull)startScope();else if(lvl.tmach&&introFull)startTmach();else{state='play';playSong(lvl.bossStarted?'boss':THEMES[lvl.theme].music)}}break;
+    case 'intro':introT--;if(introT<=0||(introT<(introFull?200:110)&&(pressed.start||pressed.jump))){if(lvl.scope&&introFull)startScope();else if(lvl.tmach&&introFull)startTmach();else if(lvl.corn&&!(checkpoint&&checkpoint.level===levelIdx))startPuddle();else{state='play';playSong(lvl.bossStarted?'boss':THEMES[lvl.theme].music)}}break;
+    case 'puddle':updatePuddle();break;
     case 'scope':updateScope();break;
     case 'tmach':updateTmach();break;
-    case 'play':if(pressed.pause){state='pause';break}updatePlay();break;
-    case 'pause':if(pressed.book){openBook('pause');break}if(pressed.pause||pressed.start)state='play';break;
+    case 'play':if(pressed.book){openBook('play');break}if(pressed.pause){state='pause';break}updatePlay();break;
+    case 'pause':if(pressed.education){cycleNoteMode();break}if(pressed.book){openBook('pause');break}if(pressed.pause||pressed.start)state=pauseFrom;break;
     case 'book':{const n=bookPages().length;
       if(pressed.right||pressed.down){if(bookPage<n-1){bookPage++;SFX.pop()}}
       if(pressed.left||pressed.up){if(bookPage>0){bookPage--;SFX.pop()}}
       if(pressed.pause||pressed.book||pressed.start||pressed.act)state=bookFrom;break}
     case 'dying':dieT++;if(dieT>24){player.vy+=.32;player.y+=player.vy}updateParticles();
-      if(dieT>150){lives--;if(lives<0){state='gameover';goT=0}else startLevel(false)}break;
+      if(dieT>150){lives--;if(lives<=0){state='gameover';goT=0;clearCampaign()}else startLevel(false)}break;
     case 'clear':clearT++;updateParticles();if(clearT>70&&(pressed.start||pressed.jump)){startQuiz()}break;
     case 'quiz':updateQuiz();break;
     case 'gameover':goT++;if(goT>60&&(pressed.start||pressed.jump)){state='title';playSong('title')}break;
@@ -1784,6 +1927,7 @@ function updatePlay(){
   timer++;
   for(const s of lvl.spawns)if(!s.done&&s.x*T<cam.x+W+40&&s.type!=='goal'||(!s.done&&s.type==='goal'&&s.x*T<cam.x+W+120)){s.done=true;spawnFrom(s)}
   updateEnv();updatePlayer();if(state!=='play')return;
+  if(lvl.corn)updateCorn();
   if(lvl.dnaRuns.length){
     for(const r of lvl.dnaRuns){
       if(!r.crossed&&player.x>(r.b+1)*T){r.crossed=true;lvl.cycles+=6;ftxt.push({x:player.x+5,y:player.y-6,s:'+6 CYCLES  ×64',t:70});arp([523,659,784,1046,1318],.05,'triangle',.18);if(lvl.cycles>=30)note('billion')}
@@ -1824,9 +1968,9 @@ function updatePlay(){
       else if(e.type==='life'){lives++;SFX.oneup();ftxt.push({x:player.x+5,y:player.y-8,s:'1UP',t:50})}
       else if(e.type==='spec'){specs[levelIdx].add(e.id);SFX.spec();const sk='spec_'+levelIdx+'_'+e.id,cnt=`SPECIMEN ${specs[levelIdx].size}/${SPECS[levelIdx].length}`;addBook(sk);
         if(seenNotes[sk])ftxt.push({x:e.x+6,y:e.y-6,s:cnt,t:60});else{markSeen(sk);note('',cnt+'. '+SPECS[levelIdx][e.id])}}
-    }else if(e.type==='check'&&!e.active&&p.x>e.x&&!(lvl.room&&p.x>=lvl.room.a*T)){e.active=true;checkpoint={level:levelIdx,x:e.cx};SFX.check();note('check');puff(e.x+6,e.y+4,'#8ad85a',12,2);
+    }else if(e.type==='check'&&!e.active&&p.x>e.x&&!(lvl.room&&p.x>=lvl.room.a*T)){e.active=true;checkpoint={level:levelIdx,x:e.cx};saveCampaign();SFX.check();note('check');puff(e.x+6,e.y+4,'#8ad85a',12,2);
       if(lvl.defenseAt!=null&&e.cx>=lvl.defenseAt&&!lvl.ros){lvl.ros=true;noteQ.length=0;note('defense');flash=8;SFX.power();ftxt.push({x:p.x+5,y:p.y-10,s:'DEFENSE GENES ON!',t:90})}}
-    else if(e.type==='goal'&&p.onGround&&p.x+p.w/2>e.x+34&&p.x+p.w/2<e.x+50){state='clear';clearT=0;SFX.clear();playSong(null);score+=1000}
+    else if(e.type==='goal'&&(!lvl.corn||lvl.corn.escaped)&&p.onGround&&p.x+p.w/2>e.x+34&&p.x+p.w/2<e.x+50){state='clear';clearT=0;SFX.clear();playSong(null);score+=1000;saveCampaign('quiz')}
   }
   ents=ents.filter(e=>!e.remove);
   updateParticles();
@@ -1844,7 +1988,7 @@ function updatePlay(){
   let minX=0;if(R&&p.x>=R.a*T){minX=maxX=R.a*T}if(lvl.bossStarted){minX=lvl.arena*T;target=minX}
   if(lvl.arena&&!lvl.bossStarted)target=Math.min(target,lvl.arena*T);
   cam.x+=(clamp(target,minX,maxX)-cam.x)*.12;cam.x=clamp(cam.x,minX,maxX);
-  if(noteQ.length){noteQ[0].t++;if(noteQ[0].t>(noteQ[0].spec?420:340))noteQ.shift()}
+  if(noteQ.length){noteQ[0].t++;if(noteQ[0].t>noteQ[0].duration)noteQ.shift()}
   if(shake>0)shake--;if(flash>0)flash--;
   if(lvl.theme==='moor'){if(lightning>0)lightning--;else if(rand()<.0025){lightning=14;setTimeout(()=>noise(1.2,.2,0,sfxG),200)}}
 }
@@ -1853,6 +1997,7 @@ function updatePlay(){
    DRAW
    ===================================================================== */
 function drawBG(camx,theme){
+  if(theme==='corn'){drawCornBG(camx);return}
   const bg=tileCache[theme].bg;
   ctx.drawImage(bg.sky,0,0,W,H);
   if(theme==='moor'){ell(ctx,318,44,15,15,'#efe6c4');ell(ctx,313,40,3,3,'#d8cea8');ell(ctx,322,50,2,2,'#d8cea8');ell(ctx,318,44,22,22,'rgba(240,230,200,0.07)')}
@@ -1874,7 +2019,7 @@ function drawTiles(){
         if(!SOLID.has(tileAt(tx-1,ty))){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(dx,dy,2,16)}
         if(!SOLID.has(tileAt(tx+1,ty))){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(dx+14,dy,2,16)}
         break}
-      case 'S':ctx.drawImage(TL.stone,dx,dy);break;
+      case 'S':ctx.drawImage(TL.stone,dx,dy);if(lvl.corn){ctx.fillStyle='#9fbc6d';if(tileAt(tx,ty-1)!=='S')ctx.fillRect(dx,dy,16,2);if(tileAt(tx-1,ty)!=='S')ctx.fillRect(dx,dy,2,16);ctx.fillStyle='#254e3c';if(tileAt(tx,ty+1)!=='S')ctx.fillRect(dx,dy+14,16,2);if(tileAt(tx+1,ty)!=='S')ctx.fillRect(dx+14,dy,2,16)}break;
       case 'Y':ctx.drawImage(tileAt(tx,ty+1)==='Y'?TL.fill[h%3]:TL.ceil[h%2],dx,dy);break;
       case 'B':{const bb=lvl.bounce[tx];ctx.drawImage(TL.tono[Math.floor((frame+tx*3)/10)%3],dx,dy+(bb?Math.round(Math.sin(bb/12*Math.PI)*3):0));break}
       case 'b':ctx.drawImage(TL.tonoD,dx,dy);break;
@@ -1886,8 +2031,9 @@ function drawTiles(){
         if(ty>0&&!SOLID.has(tileAt(tx,ty-1))){ctx.fillStyle='#8a5a34';ctx.fillRect(dx,dy,16,2);ctx.fillStyle='#6a4226';ctx.fillRect(dx,dy+2,16,1)}
         if(!SOLID.has(tileAt(tx,ty+1))&&ty<ROWS-1){ctx.fillStyle='#24140a';ctx.fillRect(dx,dy+14,16,2);if(h%3===0){ctx.fillStyle='#d8c098';ctx.fillRect(dx+(h%11),dy+16,1,4+(h%5))}}
         break}
+      case 'I':drawCornSwitch(dx,dy);break;
       case 'C':ctx.drawImage(TL.crate,dx,dy);break;
-      case '?':case 'P':case 'L':case 'Q':ctx.drawImage(TL.petri[Math.floor(frame/10)%4],dx,dy);break;
+      case '?':case 'P':case 'L':case 'Q':ctx.drawImage(TL.petri[Math.floor(frame/10)%4],dx,dy);if(c!=='?'){ctx.fillStyle=c==='L'?'#f2a6cd':c==='Q'?'#7bdde8':'#eef4ff';ctx.fillRect(dx+6,dy,4,2)}break;
       case 'E':ctx.drawImage(TL.env[Math.floor(frame/12)%4],dx,dy);drawText(ctx,'?',dx+5,dy+4+(Math.floor(frame/20)%2),'#ffffff',1,'#1a2a50');break;
       case 'U':ctx.drawImage(lvl.petriLit[tx+','+ty]?TL.petriGlow[Math.floor(frame/16)%4]:TL.used,dx,dy);break;
       case 'p':{const rim=tileAt(tx,ty-1)!=='p';ctx.drawImage(rim?TL.potRimL:TL.potL,dx,dy);break}
@@ -1898,7 +2044,7 @@ function drawTiles(){
       case 'x':{const L=tileAt(tx-1,ty)==='x',Rr=tileAt(tx+1,ty)==='x';ctx.drawImage(!L?TL.cull.l:!Rr?TL.cull.r:TL.cull.m[h%2],dx,dy);break}
       case 'w':ctx.drawImage(TL.water[Math.floor(frame/16)%2],dx,dy);break;
       case 'W':ctx.drawImage(TL.waterD,dx,dy);break;
-      case 'o':{if(lvl.theme==='cell'){ctx.drawImage(SPR.atp,dx-1,dy+4+(Math.floor((frame+tx*5)/14)%2));break}if(lvl.theme==='mol'){ctx.drawImage(SPR.dntp[(tx+ty)%4],dx+2,dy+2+(Math.floor((frame+tx*5)/14)%2));break}const f=[0,1,2,3,2,1][Math.floor((frame+tx*3)/7)%6];const s=SPR.seed[f];ctx.drawImage(s,dx+2,dy+1);break}
+      case 'o':{if(lvl.corn){const by=dy+2+Math.round(Math.sin(frame*.08+tx));ctx.drawImage(TL.sample,dx+2,by);if((frame+tx*13)%100<16){ctx.fillStyle='#fff8c8';ctx.fillRect(dx+12,by-2,1,5);ctx.fillRect(dx+10,by,5,1)}break}if(lvl.theme==='cell'){ctx.drawImage(SPR.atp,dx-1,dy+4+(Math.floor((frame+tx*5)/14)%2));break}if(lvl.theme==='mol'){ctx.drawImage(SPR.dntp[(tx+ty)%4],dx+2,dy+2+(Math.floor((frame+tx*5)/14)%2));break}const f=[0,1,2,3,2,1][Math.floor((frame+tx*3)/7)%6];const s=SPR.seed[f];ctx.drawImage(s,dx+2,dy+1);break}
     }
   }
 }
@@ -1953,7 +2099,8 @@ function drawDecor(){
     if(lvl.room&&tx>=lvl.room.a)continue;
     if(tileAt(tx,12)!=='#'||tileAt(tx,11)!=='.')continue;
     const h=hash(tx*97+13)%100,dx=tx*T-ox,gy=12*T;
-    if(lvl.theme==='field'){if(h<12)ctx.drawImage(SPR.tomPlant,dx+1,gy-25);else if(h<30)ctx.drawImage(SPR.flower,dx+(h%8),gy-8)}
+    if(lvl.theme==='corn'){if(h<22){ctx.fillStyle='#b8dc85';ctx.fillRect(dx+5,gy-16,2,16);ctx.fillStyle='#eff4bb';ctx.fillRect(dx+4,gy-18,3,3)}}
+    else if(lvl.theme==='field'){if(h<12)ctx.drawImage(SPR.tomPlant,dx+1,gy-25);else if(h<30)ctx.drawImage(SPR.flower,dx+(h%8),gy-8)}
     else if(lvl.theme==='greenhouse'){if(h<12)ctx.drawImage(h<4?SPR.wilted:SPR.seedling,dx+2,gy-13);else if(h<22){ctx.fillStyle='rgba(120,180,230,0.55)';ctx.fillRect(dx+2,gy,12,2)}}
     else if(lvl.theme==='mol'){if(h<8)ctx.drawImage(SPR.tubes,dx,gy-12);else if(h<15)ctx.drawImage(SPR.tipbox,dx+1,gy-9);else if(h<20)ctx.drawImage(SPR.minicycler,dx-1,gy-11)}
     else if(lvl.theme==='cell'){if(h<8){ctx.fillStyle='#8a4a9a';ctx.fillRect(dx+3,gy-3,2,2);ctx.fillRect(dx+6,gy-4,2,2);ctx.fillRect(dx+9,gy-3,2,2)}
@@ -1969,6 +2116,7 @@ function drawEnt(e){
   if(x<-100||x>W+100)return;
   const D=(c,dx,dy)=>ctx.drawImage(c,x+dx,y+dy);
   switch(e.type){
+    case 'bacterium':drawCornBacterium(x,y,e);break;
     case 'spore':case 'crawl':
       if(e.type==='crawl'){drawZoo(x+5,y+4,e.t,e.dir);break}
       if(e.dead){D(SPR.sporeFlat,-7,7);break}
@@ -2039,7 +2187,7 @@ function drawEnt(e){
       if(!on){const b=Math.sin(frame*.1)*2;ctx.globalAlpha=.6;drawText(ctx,'R',cx-2,cy-3+b,'#e8dcff',1,null);ctx.globalAlpha=1}
       break}
     case 'honeypool':ctx.globalAlpha=Math.min(1,e.life/60);ell(ctx,x+14,y+2,14.5,2.8,'#6a4208');ell(ctx,x+14,y+1.6,13.2,2,'#e0a83a');ctx.fillStyle='#fff0b0';ctx.fillRect(x+6,y+1,5,1);ctx.fillRect(x+18,y+1,2,1);ctx.globalAlpha=1;break;
-    case 'pop':{if(lvl.theme==='cell'){D(SPR.atp,-3,2);break}if(lvl.theme==='mol'){D(SPR.dntp[Math.floor(e.x/T)%4],0,1);break}const f=[0,1,2,3,2,1][Math.floor(e.t/3)%6];D(SPR.seed[f],0,0);break}
+    case 'pop':{if(lvl.corn){D(TL.sample,0,0);break}if(lvl.theme==='cell'){D(SPR.atp,-3,2);break}if(lvl.theme==='mol'){D(SPR.dntp[Math.floor(e.x/T)%4],0,1);break}const f=[0,1,2,3,2,1][Math.floor(e.t/3)%6];D(SPR.seed[f],0,0);break}
     case 'coat':case 'sprayer':case 'life':{
       if(e.emerge>0){const top=e.y,blockTop=e.y+e.emerge;ctx.save();ctx.beginPath();ctx.rect(x-2,0,20,Math.round(blockTop+e.emerge)-0);ctx.clip()}
       if(e.type==='sprayer'&&frame%30<15){ctx.globalAlpha=.4;ctx.fillStyle='#fff8c0';ctx.fillRect(x-1,y-1,16,16);ctx.globalAlpha=1}
@@ -2054,7 +2202,7 @@ function drawEnt(e){
       const fy=e.active?y:y+26,col=e.active?'#5cb83a':'#c8503a';ctx.fillStyle='#24160e';ctx.fillRect(x+7,fy-1,13,10);ctx.fillStyle=col;ctx.fillRect(x+7,fy,12,8);
       ctx.fillStyle=e.active?'#8ad85a':'#e8786a';ctx.fillRect(x+7,fy,12,2);if(e.active){ctx.fillStyle='#fff';ctx.fillRect(x+11,fy+3,4,2)}
       ctx.fillStyle='#6a4226';ctx.fillRect(x+1,y+34,10,6);break}
-    case 'goal':if(lvl.theme==='famine'){const shut=state==='clear',r=drawPod(x+42,12*T,shut&&frame%20<10,2026);
+    case 'goal':if(lvl.corn){drawCornGoal(x,y);break}if(lvl.theme==='famine'){const shut=state==='clear',r=drawPod(x+42,12*T,shut&&frame%20<10,2026);
         if(shut)drawPodDoors(r,1,0);
         else drawText(ctx,'HOME',x+42,12*T-100+Math.round(Math.sin(frame*.1)*2),'#fff6c8',1,'#1a1020','center');break}
       if(lvl.theme==='cell'){const wx=x+30,gy=12*T,ty=gy-30;
@@ -2095,15 +2243,28 @@ function drawNema(e,x){
   ctx.restore();
   ctx.fillStyle='#5a4a3a';ctx.fillRect(x-3,e.gy-1,16,2);
 }
+function drawSwimmingPlayer(p,tt,ox,oy){
+  const f=Math.floor(p.swimAnim||0)%4,dir=p.dir>0?'r':'l';
+  const sprites=flash>0?SPR.swimmersWhite:SPR.swimmers,sprite=sprites[sciI][p.gloves?1:0][tt][f][dir];
+  if(p.dashT>0){ctx.save();for(let i=3;i>0;i--){ctx.globalAlpha=.2/i;ctx.drawImage(sprite,ox-p.dir*i*6,oy)}ctx.restore()}
+  ctx.drawImage(sprite,ox,oy);
+  const hx=ox+(p.dir>0?24:10),hy=oy+8;
+  ctx.strokeStyle='#c6f6ff';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(hx,hy,9,9,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillRect(hx-5,hy-6,3,1);
+  if(p.dashT>0){ctx.strokeStyle='#efffff';ctx.beginPath();ctx.ellipse(ox+17,oy+14,20,13,0,0,Math.PI*2);ctx.stroke()}
+}
 function drawPlayer(){
   const p=player,dead=state==='dying';
   if(!dead&&p.inv>0&&Math.floor(p.inv/3)%2)return;
   let f;
-  if(dead)f=6;else if(!p.onGround)f=5;else if(p.skid)f=7;else if(Math.abs(p.vx)>.15)f=[2,3,4,3][Math.floor(p.anim)%4];else f=(frame%36)>=27?1:0;  // idle: a quick little dip about twice a second
+  if(dead)f=6;else if(p.swimming)f=p.strokeAnim>7?2:p.strokeAnim>0?4:5;else if(!p.onGround)f=5;else if(p.skid)f=7;else if(Math.abs(p.vx)>.15)f=[2,3,4,3][Math.floor(p.anim)%4];else f=(frame%36)>=27?1:0;  // idle: a quick little dip about twice a second
   const tt=p.pw&&!dead?(p.pw.t<36?(Math.floor(p.pw.t/(p.pw.t<18?6:3))%2?tier:p.pw.from):tier):tier;  // flicker old/new outfit, faster as it settles
   const set=(flash>0&&!dead)?SPR.playerWhite:(p.gloves?SPR.playerG:SPR.player)[tt];
   if(p.warp){ctx.save();ctx.beginPath();ctx.rect(-50,-50,W+100,p.warp.clipY+50);ctx.clip()}
-  ctx.drawImage(set[f][p.dir>0?'r':'l'],Math.round(p.x)-Math.floor(cam.x)-3,Math.round(p.y)-2);
+  const water=lvl.corn?cornPoolAt(p.x+p.w/2):null;
+  if(!dead&&water&&p.y-2>=water.y){
+    drawSwimmingPlayer(p,tt,Math.round(p.x)-Math.floor(cam.x)-12,Math.round(p.y)-2);
+  }else ctx.drawImage(set[f][p.dir>0?'r':'l'],Math.round(p.x)-Math.floor(cam.x)-3,Math.round(p.y)-2);
   if(p.warp)ctx.restore();
 }
 function drawParticles(){const ox=Math.floor(cam.x);for(const p of parts){ctx.globalAlpha=Math.min(1,p.life/10);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x-ox),Math.round(p.y),p.sz,p.sz)}ctx.globalAlpha=1}
@@ -2130,9 +2291,9 @@ function drawWeather(theme){
 }
 const stageLabel=()=>!lvl?'':lvl.label?lvl.label:lvl.theme==='cell'?'LEAF CELL':lvl.theme==='lab'?'VIRUS LAB':lvl.theme==='mol'?'PCR LAB':'FIELD '+(levelIdx+1);
 // "inLab": no lady beetles here (the PCR lab, and inside a leaf cell)
-const inLab=()=>!!(lvl&&(lvl.theme==='mol'||lvl.theme==='cell'));
-function drawSeedIcon(x,y){if(lvl&&lvl.theme==='cell')ctx.drawImage(SPR.atp,x-3,y+3);else if(inLab())ctx.drawImage(SPR.dntp[Math.floor(frame/40)%4],x,y+1);else ctx.drawImage(SPR.seed[0],x,y)}
-const COLL=()=>!lvl?'LADY BEETLES':lvl.theme==='cell'?'ATP':lvl.theme==='mol'?'DNTPS':'LADY BEETLES';
+const inLab=()=>!!(lvl&&(lvl.theme==='mol'||lvl.theme==='cell'||lvl.theme==='corn'));
+function drawSeedIcon(x,y){if(lvl&&lvl.corn)ctx.drawImage(TL.sample,x,y+1);else if(lvl&&lvl.theme==='cell')ctx.drawImage(SPR.atp,x-3,y+3);else if(inLab())ctx.drawImage(SPR.dntp[Math.floor(frame/40)%4],x,y+1);else ctx.drawImage(SPR.seed[0],x,y)}
+const COLL=()=>!lvl?'LADY BEETLES':lvl.corn?'SAMPLES':lvl.theme==='cell'?'ATP':lvl.theme==='mol'?'DNTPS':'LADY BEETLES';
 function drawHUD(){
   ctx.fillStyle='rgba(20,12,30,0.35)';ctx.fillRect(0,0,W,14);
   ctx.drawImage(SPR.player[tier][0].r,4,-3,12,18);
@@ -2148,14 +2309,16 @@ function drawHUD(){
   if(muted)drawText(ctx,'MUTED',W-4,env?16:4,'#aaa',1,'#1a1020','right');
   if(bossRef&&bossRef.st!=='intro'){const bx=W/2-80,by=H-14,hp=Math.max(0,bossRef.hp)/bossRef.maxHp*158;
     const bn=bossRef.kind==='rnase'?'RNASE A':'LATE BLIGHT';drawText(ctx,bn,bx-6-bn.length*6,by+1,'#e2dcae');ctx.fillStyle='#1a1020';ctx.fillRect(bx,by,160,9);ctx.fillStyle='#5a2a2a';ctx.fillRect(bx+1,by+1,158,7);
-    ctx.fillStyle='#c8503a';ctx.fillRect(bx+1,by+1,hp,7);ctx.fillStyle='#e8786a';ctx.fillRect(bx+1,by+1,hp,2)}
+    ctx.fillStyle='#c8503a';ctx.fillRect(bx+1,by+1,hp,7);ctx.fillStyle='#e8786a';ctx.fillRect(bx+1,by+1,hp,2);
+    if(bossRef.kind==='rnase'&&bossRef.st!=='dying')drawText(ctx,bossRef.st==='stun'?'STOMP NOW!':bossRef.st==='charge'?'JUMP!':'BAIT A WALL CRASH',W/2,by-10,bossRef.st==='stun'?'#bdf29b':'#ffe1a0',1,'#1a1020','center')}
   if(lvl.theme==='mol'&&!(bossRef&&bossRef.st!=='intro')){ctx.fillStyle='rgba(20,12,30,0.45)';ctx.fillRect(0,H-13,W,13);
     drawText(ctx,'PCR CYCLES '+lvl.cycles+' / 30    DNA COPIES '+(2**lvl.cycles).toLocaleString('en-US'),6,H-10,'#fff6a8',1,'#1a1020')}
-  if(noteQ.length&&state!=='pause'){const n=noteQ[0],lines=wrap(n.text,60).slice(0,3),bh=lines.length*9+16;
-    const slide=Math.min(1,n.t/12,((n.spec?420:340)-n.t)/12),by=Math.round(16-(bh+16)*(1-slide));
+  if(lvl.corn&&state!=='pause')drawCornHUD();
+  if(noteQ.length&&state!=='pause'){const n=noteQ[0],lines=n.compact?[TOUCH?'ADDED TO NOTEBOOK - PAUSE TO READ':'ADDED TO NOTEBOOK - N TO READ']:wrap(n.text,60).slice(0,3),bh=n.compact?26:lines.length*9+16;
+    const slide=Math.min(1,n.t/12,(n.duration-n.t)/12),by=Math.round(16-(bh+16)*(1-slide));
     ctx.fillStyle='rgba(16,10,26,0.82)';ctx.fillRect(6,by,W-12,bh);const kc={bad:['#c8503a','#ff8a70','ENVIRONMENT: FAVORS DISEASE!'],good:['#5cb83a','#8ad85a','ENVIRONMENT: WORKS AGAINST DISEASE!'],mixed:['#c8a03a','#f2c43a','ENVIRONMENT CHANGE']}[n.kind];
     ctx.fillStyle=kc?kc[0]:n.spec?'#c25aa0':'#5cb83a';ctx.fillRect(6,by+bh-2,W-12,2);
-    drawText(ctx,kc?kc[2]:n.spec?'SPECIMEN FOUND!':'FIELD NOTE',12,by+5,kc?kc[1]:n.spec?'#f2a0d8':'#8ad85a');
+    drawText(ctx,kc?kc[2]:n.compact?'NEW: '+n.title:n.spec?'SPECIMEN FOUND!':'FIELD NOTE',12,by+5,kc?kc[1]:n.spec?'#f2a0d8':'#8ad85a');
     lines.forEach((l,i)=>drawText(ctx,l,12,by+15+i*9,'#f4f0e4',1,null))}
 }
 function panel(x,y,w,h,acc='#5cb83a'){ctx.fillStyle='rgba(14,10,24,0.9)';ctx.fillRect(x,y,w,h);ctx.fillStyle=acc;ctx.fillRect(x,y,w,2);ctx.fillRect(x,y+h-2,w,2);ctx.fillRect(x,y,2,h);ctx.fillRect(x+w-2,y,2,h)}
@@ -2172,10 +2335,12 @@ function drawWorld(){
   drawDecor();
   for(const e of ents)if(e.type==='goal'||e.type==='check')drawEnt(e);
   for(const e of ents)if(e.type==='nema')drawEnt(e);
+  if(lvl.corn)drawCornWaterTint();
   drawTiles();drawFlies();
   for(const e of ents)if(e.type!=='goal'&&e.type!=='check'&&e.type!=='nema')drawEnt(e);
   if(state!=='intro'&&!(state==='clear'&&lvl.theme==='famine'))drawPlayer();
   if(lvl.hr)drawHR();
+  if(lvl.corn)drawCornWater();
   drawParticles();
   for(const f of ftxt)drawText(ctx,f.s,Math.round(f.x-cam.x),Math.round(f.y),'#fff6a8',1,'#1a1020','center');
   ctx.restore();
@@ -2191,12 +2356,14 @@ function drawMuteBadge(){
   drawText(ctx,txt,x+19,y+3,muted?'#ff9a8a':'#b8f08a',1,null);ctx.globalAlpha=1}
 function draw(){
   ctx.imageSmoothingEnabled=false;
+  if(state==='pause'&&pauseFrom!=='play'){state=pauseFrom;draw();state='pause';drawPause();return}
   if(state==='book'){drawBook();return}
   if(state==='title'){drawTitle();return}
   if(state==='pick'){drawPick();return}
   if(state==='victory'){drawVictory();return}
   if(state==='gameover'){drawGameOver();return}
   if(state==='quiz'){drawClassroom();return}
+  if(state==='puddle'){drawPuddle();return}
   if(state==='scope'){drawScope();return}
   if(state==='tmach'){drawTmach();return}
   drawWorld();
@@ -2223,7 +2390,7 @@ function drawIntro(){
   drawText(ctx,stageLabel(),W/2,46,'#8ad85a',2,'#1e3a14','center');
   drawText(ctx,th.name,W/2,70,'#fff6c8',2,'#3a2a10','center');
   ctx.drawImage(SPR.player[tier][Math.floor(frame/40)%2].r,W/2-30,98);drawText(ctx,'×  '+lives,W/2-8,106,'#fff',1,null);
-  if(introFull)wrap(['YOUR LAB BUILT A TIME MACHINE! TRAVEL BACK TO IRELAND IN 1845 TO MEET THE PATHOGEN THAT LAUNCHED PLANT PATHOLOGY.','BACK IN THE PRESENT! WARM RAIN HAS BEEN SPLASHING SPORES ALL OVER THE TOMATOES. MAKE IT TO THE PLANT LAB!','SOMEONE OVERWATERED THE GREENHOUSE! WATER MOLDS LOVE SOGGY SOIL, AND NEMATODES LURK IN THE POTS.','COOL, FOGGY NIGHTS... PERFECT WEATHER FOR THE MOST INFAMOUS PATHOGEN OF ALL.','YOU BROUGHT A BLIGHTED LEAF BACK TO THE PLANT LAB. TIME TO LOOK CLOSER... MUCH CLOSER. JUMP INTO THE MICROSCOPE!','THE TISSUE CULTURE LAB GROWS VIRUS-FREE PLANTLETS. KEEP THE VIRUSES, AND THE APHIDS THAT CARRY THEM, OUT OF THE CLEAN ROOM!','THE POTATO FIELD LOOKS HEALTHY... BUT IS IT? RUN PCR ON THE LEAF SAMPLES TO CATCH A PATHOGEN BEFORE SYMPTOMS APPEAR!'][levelIdx],48).forEach((l,i)=>drawText(ctx,l,W/2,140+i*11,'#d8d0c0',1,null,'center'));
+  if(introFull)wrap(['YOUR LAB BUILT A TIME MACHINE! TRAVEL BACK TO IRELAND IN 1845 TO MEET THE PATHOGEN THAT LAUNCHED PLANT PATHOLOGY.','BACK IN THE PRESENT! WARM RAIN HAS BEEN SPLASHING SPORES ALL OVER THE TOMATOES. MAKE IT TO THE PLANT LAB!','SOMEONE OVERWATERED THE GREENHOUSE! WATER MOLDS LOVE SOGGY SOIL, AND NEMATODES LURK IN THE POTS.','COOL, FOGGY NIGHTS... PERFECT WEATHER FOR THE MOST INFAMOUS PATHOGEN OF ALL.','YOU BROUGHT A BLIGHTED LEAF BACK TO THE PLANT LAB. TIME TO LOOK CLOSER... MUCH CLOSER. JUMP INTO THE MICROSCOPE!','THE TISSUE CULTURE LAB GROWS VIRUS-FREE PLANTLETS. KEEP THE VIRUSES, AND THE APHIDS THAT CARRY THEM, OUT OF THE CLEAN ROOM!','THE POTATO FIELD LOOKS HEALTHY... BUT IS IT? RUN PCR ON THE LEAF SAMPLES TO CATCH A PATHOGEN BEFORE SYMPTOMS APPEAR!','SHRINK ONTO A CORN LEAF! PADDLE THROUGH THE WATER ON A CORN LEAF. SWITCH OFF THE WATER, THEN OUTSWIM THE DRYING FRONT!'][levelIdx],48).forEach((l,i)=>drawText(ctx,l,W/2,140+i*11,'#d8d0c0',1,null,'center'));
   if(levelIdx===0&&introFull)drawText(ctx,TOUCH?'A: JUMP  B: SPRAY  HOLD ARROW: RUN  BLUE ?: WEATHER!':'ARROWS: MOVE  Z: JUMP  X: RUN/SPRAY  BLUE ? BLOCKS: WEATHER!',W/2,196,'#8a8aa8',1,null,'center');
 }
 /* pause screen: a controls guide (keyboard or touch) plus the notebook button */
@@ -2231,25 +2398,25 @@ const PAUSE_BOOK_Y=196;
 function drawPause(){
   ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,W,H);
   drawText(ctx,'PAUSED',W/2,8,'#fff',3,'#1a1020','center');
-  const lab=inLab(),rows=TOUCH?[
+  const lab=inLab(),corn=!!lvl.corn,rows=TOUCH?[
     ['< >','MOVE'],
-    ['A','JUMP (HOLD FOR HIGHER)'],
-    ['HOLD < OR >','RUN   (DOWN: ENTER PIPES)'],
-    ['B','SPRAY OR FIREBALL, IF YOU HAVE ONE'],
+    ['A',corn?'TAP: PADDLE (HOLD REPEATS)':'JUMP (HOLD FOR HIGHER)'],
+    ['HOLD < OR >',corn?'RUN   (DOWN: DIVE)':'RUN   (DOWN: ENTER PIPES)'],
+    ['B',corn?'BUBBLE DASH WHILE SWIMMING':'SPRAY OR FIREBALL, IF YOU HAVE ONE'],
     lab?[COLL(),'COLLECT 100 FOR AN EXTRA LIFE']:['BUG BUTTON','RELEASE A LADY BEETLE (COSTS 5)'],
-    ['JUMP ON PESTS','STOMP THEM'],
+    [corn?'BACTERIA':'JUMP ON PESTS',corn?'SWIM AROUND THEM':'STOMP THEM'],
     ['SPEAKER','MUTE SOUND'],
     ['TAP SCREEN','RESUME']
   ]:[
     ['LEFT/RIGHT, A/D','MOVE'],
-    ['Z, SPACE, UP','JUMP (HOLD FOR HIGHER)'],
+    ['Z, SPACE, UP',corn?'TAP: PADDLE (HOLD REPEATS)':'JUMP (HOLD FOR HIGHER)'],
     ['HOLD X','RUN'],
-    ['X','SPRAY OR FIREBALL, IF YOU HAVE ONE'],
+    [corn?'X / DOWN':'X',corn?'BUBBLE DASH / DIVE':'SPRAY OR FIREBALL, IF YOU HAVE ONE'],
     lab?[COLL(),'COLLECT 100 FOR AN EXTRA LIFE']:['C, OR DOWN + X','RELEASE A LADY BEETLE (COSTS 5)'],
-    ['JUMP ON PESTS','STOMP THEM'],
+    [corn?'BACTERIA':'JUMP ON PESTS',corn?'SWIM AROUND THEM':'STOMP THEM'],
     ['M','MUTE SOUND'],
     ['P OR ESC','RESUME']];
-  const top=36,rh=17,h=rows.length*rh+20,px=14,pw=W-28;
+  const top=36,rh=15,h=rows.length*rh+20,px=14,pw=W-28;
   ctx.fillStyle='#1a1020';ctx.fillRect(px-1,top-1,pw+2,h+2);ctx.fillStyle='#2a3a28';ctx.fillRect(px,top,pw,h);ctx.fillStyle='#4f9d3a';ctx.fillRect(px,top,pw,2);
   drawText(ctx,'CONTROLS',W/2,top+6,'#a8e88a',1,'#1a1020','center');
   const cx=150;
@@ -2257,6 +2424,7 @@ function drawPause(){
     if(n%2===0){ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(px+2,y-4,pw-4,rh)}
     drawText(ctx,k,cx-6,y,lab&&k===COLL()?'#fff0a0':'#f2c43a',1,'#1a1020','right');
     drawText(ctx,a,cx+6,y,'#fff',1,'#1a1020','left')});
+  drawText(ctx,(TOUCH?'TAP':'E')+': NOTES - '+NOTE_MODES[noteMode],W/2,183,'#c8f0a0',1,null,'center');
   drawBookButton(W/2-85,PAUSE_BOOK_Y,170,TOUCH?'FIELD NOTEBOOK':'N: FIELD NOTEBOOK')}
 function drawBookButton(x,y,w,label,count=true){ctx.fillStyle='#1a0e06';ctx.fillRect(x-1,y-1,w+2,18);ctx.fillStyle='#7a4a24';ctx.fillRect(x,y,w,16);ctx.fillStyle='#a8703a';ctx.fillRect(x,y,w,2);
   ctx.fillStyle='#f4ecd0';ctx.fillRect(x+5,y+3,8,10);ctx.fillStyle='#c44a3a';ctx.fillRect(x+7,y+3,1,10);
@@ -2418,7 +2586,7 @@ function drawReport(){
   const x=50,y=26,w=300,h=172;panel(x,y,w,h);
   drawText(ctx,'LAB REPORT',W/2,y+10,'#8ad85a',2,'#1e3a14','center');
   drawText(ctx,stageLabel()+': '+THEMES[lvl.theme].name,W/2,y+32,'#fff6c8',1,null,'center');
-  const rows=[['PATHOGENS STOPPED',lvlKills],[COLL(),seeds],['SPECIMENS',specs[levelIdx].size+' / '+SPECS[levelIdx].length],lvl.theme==='mol'?['DNA COPIES',(2**lvl.cycles).toLocaleString('en-US')]:['TIME',Math.floor(timer/60)+'S'],['SCORE',score]];
+  const rows=[['PATHOGENS STOPPED',lvlKills],[COLL(),lvlCollected],['SPECIMENS',specs[levelIdx].size+' / '+SPECS[levelIdx].length],lvl.theme==='mol'?['DNA COPIES',(2**lvl.cycles).toLocaleString('en-US')]:['TIME',Math.floor(timer/60)+'S'],['SCORE',score]];
   rows.forEach(([a,b],i)=>{if(clearT>10+i*8){drawText(ctx,a,x+24,y+50+i*12,'#c8c0d8');drawText(ctx,String(b),x+w-24,y+50+i*12,'#fff',1,null,'right')}});
   if(clearT>60){drawText(ctx,'KEY LESSON:',x+16,y+116,'#f2c43a');wrap(LESSONS[levelIdx],44).forEach((l,i)=>drawText(ctx,l,x+16,y+127+i*10,'#f4f0e4',1,null))}
   if(clearT>70&&frame%50<30)drawText(ctx,TOUCH?'TAP TO CONTINUE':'PRESS ENTER',W/2,y+h-12,'#fff6a8',1,null,'center');
@@ -2441,9 +2609,10 @@ function drawTitle(){
   const d=DIFF();ctx.fillStyle='rgba(14,10,24,0.55)';ctx.fillRect(40,114,W-80,26);
   drawText(ctx,'<  '+d.n+'  >',W/2,117,d.col,1,'#1a1020','center');
   drawText(ctx,d.desc,W/2,128,'#e8e0f0',1,null,'center');
-  if(frame%60<40)drawText(ctx,TOUCH?'TAP HERE TO START':'PRESS ENTER TO START',W/2,146,'#fff',1,'#1a1020','center');
+  if(frame%60<40)drawText(ctx,TOUCH?(campaignSave?'TAP HERE: NEW GAME':'TAP HERE TO START'):(campaignSave?'ENTER: NEW GAME':'PRESS ENTER TO START'),W/2,146,'#fff',1,'#1a1020','center');
   drawText(ctx,TOUCH?'TAP < OR > TO CHANGE DIFFICULTY':'LEFT/RIGHT: DIFFICULTY   ARROWS: MOVE   Z: JUMP   X: RUN/SPRAY',W/2,160,'#ffffff',1,'#1a1020','center');
   if(!TOUCH)drawText(ctx,muted?'M: TURN SOUND ON (MUTED)':'M: MUTE SOUND',W/2,172,muted?'#ff9a8a':'#c8f0a0',1,'#1a1020','center');
+  if(campaignSave)drawText(ctx,(TOUCH?'TAP':'R')+': CONTINUE - LEVEL '+(campaignSave.level+1),W/2,185,'#fff0a0',1,'#1a1020','center');
   drawBookButton(W-90,3,86,TOUCH?'NOTEBOOK':'N: NOTEBOOK',false);
   ctx.fillStyle='rgba(14,10,24,0.7)';ctx.fillRect(0,211,W,13);drawText(ctx,'DESIGNED BY MICHELE WISEMAN, 2026',W/2,214,'#e8e0f0',1,null,'center');
 }
@@ -2478,6 +2647,249 @@ function drawVictory(){
   if(vicT>120&&frame%50<30)drawText(ctx,TOUCH?'THANKS FOR PLAYING - TAP TO PLAY AGAIN':'THANKS FOR PLAYING - PRESS ENTER',W/2,206,'#fff6a8',1,null,'center');
 }
 
+/* Enter the droplet at leaf-surface scale, then follow the dive downward. */
+let puddle=null;
+function startPuddle(){
+  puddle={phase:'walk',t:0,paused:false,save:player};
+  player={x:28,y:140,w:10,h:22,vx:0,vy:0,dir:1,onGround:true,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
+  cam.x=0;parts=[];noteQ=[];ftxt=[];state='puddle';playSong('field');
+}
+function updatePuddle(){
+  const s=puddle,p=player;
+  if(pressed.pause){s.paused=!s.paused;return}if(s.paused)return;
+  s.t++;
+  if(s.phase==='walk'){
+    playerControls(p);p.x=clamp(p.x+p.vx,8,250);p.y+=p.vy;p.onGround=false;
+    const floor=p.x>116&&p.x<276?174:162;
+    if(p.y+p.h>=floor){p.y=floor-p.h;p.vy=0;p.onGround=true}
+    if(p.onGround)p.anim+=Math.abs(p.vx)*.11;
+    if(p.onGround&&p.x>=140&&p.x<260&&(keys.down||p.x>=184)){
+      s.phase='dive';s.t=0;p.vx=0;p.vy=0;s.diveX=p.x;SFX.splash();
+      puff(p.x+5,164,'#d4f8ff',10,1.5);
+    }
+  }else if(s.phase==='dive'){
+    p.y+=1.8;if(s.t>=18){
+      s.phase='pan';s.t=0;player=s.save;player.x=s.diveX;player.y=18;player.vx=0;player.vy=0;player.onGround=false;cam.x=0;
+      parts=[];
+    }
+  }else if(s.phase==='pan'){
+    const q=Math.min(1,s.t/60);player.y=18+q*28;
+    if(s.t>=60){puddle=null;state='play';player.vy=1;player.swimming=true;for(const k in pressed)delete pressed[k];}
+  }
+  updateParticles();
+}
+function drawPuddleSurface(showPlayer){
+  const sky=ctx.createLinearGradient(0,0,0,180);sky.addColorStop(0,'#84b9c6');sky.addColorStop(1,'#d5e5b5');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  // Tall corn silhouettes behind a broad leaf blade.
+  for(const [x,h]of [[30,110],[108,80],[290,125],[370,95]]){
+    ctx.fillStyle='#608a56';ctx.fillRect(x,150-h,3,h+35);
+    for(let k=0;k<3;k++){ctx.fillStyle=k%2?'#7caa63':'#6d9b5b';ctx.beginPath();ctx.moveTo(x+1,155-k*24);ctx.quadraticCurveTo(x+(k%2?-42:46),102-k*19,x+(k%2?-62:66),119-k*18);ctx.quadraticCurveTo(x+(k%2?-25:25),129-k*18,x+1,166-k*24);ctx.fill()}
+  }
+  ctx.fillStyle='#527f42';ctx.fillRect(0,162,W,H-162);ctx.fillStyle='#9dca68';ctx.fillRect(0,162,W,3);
+  for(let y=181;y<H;y+=12){ctx.fillStyle='#70984e';ctx.fillRect(0,y,W,1)}
+  // A shallow, rounded puddle; the full underwater world is not visible yet.
+  ell(ctx,198,166,86,12,'#315f56');ell(ctx,198,164,82,9,'#80bdc7');ell(ctx,198,162,73,4,'#b7e3e0');
+  ctx.fillStyle='#e7faf0';ctx.fillRect(145,160,25,1);ctx.fillRect(230,163,23,1);
+  if(showPlayer){
+    const p=player,f=puddle.phase==='dive'?5:!p.onGround?5:Math.abs(p.vx)>.15?[2,3,4,3][Math.floor(p.anim)%4]:0;
+    if(p.x>116&&p.x<276&&p.y-2>=166)drawSwimmingPlayer(p,tier,Math.round(p.x)-12,Math.round(p.y)-2);
+    else{
+      ctx.drawImage(SPR.player[tier][f][p.dir>0?'r':'l'],Math.round(p.x)-3,Math.round(p.y)-2);
+      if(p.x>116&&p.x<276){ctx.fillStyle='rgba(99,182,207,.5)';ctx.fillRect(p.x-3,164,16,Math.max(0,p.y+p.h-164))}
+    }
+    drawParticlesScreen();
+  }
+}
+function drawPuddle(){
+  const s=puddle;
+  if(s.phase==='pan'){
+    const q=Math.min(1,s.t/60),ease=q*q*(3-2*q),dy=Math.round(ease*166);
+    ctx.save();ctx.translate(0,-dy);drawPuddleSurface(false);ctx.restore();
+    ctx.save();ctx.beginPath();ctx.rect(0,166-dy,W,H);ctx.clip();ctx.translate(0,166-dy);drawWorld();ctx.restore();
+  }else drawPuddleSurface(true);
+  if(s.paused){ctx.fillStyle='rgba(14,10,24,.65)';ctx.fillRect(0,0,W,H);drawText(ctx,'PAUSED',W/2,96,'#fff',3,'#1a1020','center')}
+}
+
+/* CORN: water films are magnified and drying is time-compressed for play. */
+const CORN_POOLS=[{a:6,b:84,y:0},{a:85,b:114,y:0}];
+const CORN_FLOWS=[{a:43,b:75,top:138,bottom:192,x:.4,y:0},{a:95,b:113,top:44,bottom:192,x:.35,y:0}];
+function cornFlowAt(x,y){
+  const c=lvl.corn;if(!c||c.escaped)return {x:0,y:0};
+  return CORN_FLOWS.find(f=>x>=f.a*T&&x<(f.b+1)*T&&y>f.top&&y<f.bottom)||{x:0,y:0};
+}
+function cornDryFront(){return 93*T+lvl.corn.escapeT*.72}
+function cornPoolAt(x){
+  if(!lvl||!lvl.corn)return null;const c=lvl.corn;
+  const z=CORN_POOLS.find(z=>x>=z.a*T&&x<(z.b+1)*T);if(!z)return null;
+  // The refuge remains wet for a no-life-lost retry. Elsewhere the front recedes behind you.
+  if(x>=85*T&&x<95*T&&!c.escaped)return {...z,y:0};
+  if(c.escaped||(x<85*T&&c.dry>=1))return null;
+  if(c.running&&x>=95*T&&x<cornDryFront())return null;
+  return {...z,y:z.y+(194-z.y)*(x<85*T?c.dry:0)};
+}
+function cornSwim(p){
+  const z=cornPoolAt(p.x+p.w/2),wet=!!z&&p.y+p.h/2>z.y;
+  p.swimming=wet;if(!wet){p.strokeCD=0;return false}
+  if(keys.down)lvl.corn.dived=true;
+  p.swimAnim=(p.swimAnim||0)+(p.strokeAnim>0||p.dashT>0?.22:.10);
+  const d=(keys.right?1:0)-(keys.left?1:0);if(d)p.dir=d;
+  if(pressed.act&&!(p.dashCD>0)){lvl.corn.dashed=true;p.dashT=14;p.dashCD=70;p.inv=Math.max(p.inv,26);SFX.splash();puff(p.x+5,p.y+10,'#d1faff',9,1.5)}
+  const flow=cornFlowAt(p.x+p.w/2,p.y+p.h/2);
+  if(p.dashT>0)p.vx=p.dir*3.8;else p.vx+=(d*1.65+flow.x-p.vx)*.075;
+  if(p.strokeCD>0)p.strokeCD--;
+  if(p.strokeAnim>0)p.strokeAnim--;
+  // Discrete strokes give lift and momentum; holding repeats gently for accessibility.
+  if((pressed.jump||(keys.jump&&!p.strokeCD))&&!keys.down){
+    lvl.corn.strokes++;p.vy=p.y<40?-1.3:-2.5;p.strokeCD=19;p.strokeAnim=14;
+    if(p.y+p.h/2<z.y+6)p.vy=-4.8;
+    if(frame%3===0)puff(p.x+5,p.y+p.h,'#c8f7ff',3,.45);
+  }
+  p.vy=Math.min(keys.down?2.2:1.25,p.vy+(keys.down?.19:.11)+flow.y*.1);
+  p.skid=false;p.coyote=0;p.buf=0;p.onGround=false;p.anim+=.1;
+  if(frame%(p.dashT>0?3:12)===0)parts.push({x:p.x+5-p.dir*5,y:p.y+7,vx:-p.dir*.3,vy:-.7,g:0,life:28,col:'#d6faff',sz:1});
+  return true;
+}
+function stopCornWater(){
+  const c=lvl.corn;if(!c||c.off)return;
+  c.off=true;c.seen=3;SFX.power();score+=500;
+  note('corndry');
+}
+function cornRescue(){
+  const c=lvl.corn;c.running=false;c.escapeT=0;c.retries++;
+  player.x=89*T;player.y=108;player.vx=0;player.vy=0;player.dashCD=0;player.dashT=0;player.inv=90;player.strokeCD=0;
+  cam.x=player.x-W*.4;
+  ftxt.push({x:player.x+5,y:86,s:'TRY AGAIN!',t:140});SFX.splash();
+}
+function updateCorn(){
+  const c=lvl.corn,x=player.x/T;
+  if(player.dashCD>0)player.dashCD--;if(player.dashT>0)player.dashT--;
+  if(x>6)note('cornswim');
+  c.seen=Math.max(c.seen,x>80?3:x>42?2:x>18?1:0);
+  if(!c.secret&&x>29&&x<36&&player.y>140){c.secret=true;score+=300;SFX.spec()}
+  if(c.off&&!c.escaped){
+    if(x>=95&&!c.running){c.running=true;c.escapeT=0;markSeen('corntriangle');addBook('corntriangle')}
+    if(c.running){c.escapeT++;c.dry=Math.min(1,c.dry+1/420);
+      if(x>=114.5){c.escaped=true;c.running=false;c.dry=1;score+=500;SFX.check()}
+      else if(player.x+player.w<cornDryFront())cornRescue();
+    }
+  }
+  if(player.y<18){player.y=18;player.vy=Math.max(0,player.vy)}
+  if(x>114&&!c.off){player.x=114*T;player.vx=Math.min(0,player.vx);if(frame%100===0)ftxt.push({x:player.x,y:player.y-12,s:'WATER SWITCH IS BEHIND YOU',t:80})}
+}
+function drawCornBG(cx){
+  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#102e38');gr.addColorStop(.55,'#234b48');gr.addColorStop(1,'#385d46');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  // Distant parallel leaf veins: slow parallax, deliberately subdued behind the action.
+  for(let k=-2;k<10;k++){
+    const x=k*72-Math.floor(cx*.16)%72;
+    ctx.fillStyle='#294d45';ctx.fillRect(x,0,8,H);ctx.fillStyle='#36594b';ctx.fillRect(x+2,0,1,H);
+  }
+  // Long, irregular epidermal cell outlines follow the leaf blade, not a rectangular grid.
+  for(let row=0;row<4;row++)for(let k=-1;k<8;k++){
+    const x=k*70+(row%2)*35-Math.floor(cx*.34)%70,y=26+row*44;
+    ctx.strokeStyle='#3b6154';ctx.lineWidth=1;ctx.beginPath();
+    ctx.moveTo(x,y+8);ctx.lineTo(x+12,y+3);ctx.lineTo(x+46,y+5);ctx.lineTo(x+62,y+13);
+    ctx.lineTo(x+59,y+30);ctx.lineTo(x+42,y+36);ctx.lineTo(x+10,y+33);ctx.lineTo(x+3,y+24);ctx.closePath();ctx.stroke();
+    if((k+row)%4===0){
+      // Paired guard-cell silhouettes around a dark stomatal pore.
+      ell(ctx,x+27,y+19,3,7,'#527460');ell(ctx,x+35,y+19,3,7,'#527460');
+      ell(ctx,x+31,y+19,2,5,'#162f32');
+    }
+  }
+  // Gentle light shafts and drifting specks stay behind all interactive sprites.
+  if(!lvl.corn.escaped){
+    for(let k=0;k<4;k++){
+      const x=k*126-Math.floor(cx*.09)%126+Math.round(Math.sin(frame*.008+k)*9);
+      ctx.fillStyle='rgba(155,213,196,.045)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+13,0);ctx.lineTo(x+80,192);ctx.lineTo(x+42,192);ctx.fill();
+    }
+    for(let k=0;k<25;k++){
+      const x=((k*67-Math.floor(cx*(k%2?.48:.22))+Math.floor(frame*.08))%440+440)%440-20;
+      const y=22+((k*43-Math.floor(frame*(k%3+1)*.12))%164+164)%164;
+      if(cornPoolAt(x+cx)){ctx.fillStyle=k%3?'#527b72':'#72958a';ctx.fillRect(x,y,1,1)}
+    }
+  }
+  // Lesions remain visible after drying: this change does not heal damaged tissue.
+  for(const tx of [59,78,105,118,149,163]){
+    const x=tx*T-cx;if(x<-150||x>W+80)continue;
+    for(let j=0;j<72;j++){const y=128+Math.round(Math.sin(j*.2)*2);ctx.fillStyle='#998c4d';ctx.fillRect(x+j,y,1,8);ctx.fillStyle='#745a3c';ctx.fillRect(x+j,y+2,1,4)}
+  }
+  // Sparse wax flakes and leaf hairs form a closer layer without resembling collectibles.
+  for(let k=0;k<8;k++){
+    const x=((k*91-Math.floor(cx*.62))%640+640)%640-80;
+    ctx.strokeStyle='#557658';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,192);ctx.lineTo(x+4,175);ctx.lineTo(x+9,168);ctx.stroke();
+    ctx.fillStyle='#45664e';ctx.fillRect(x+19,184,6,2);ctx.fillRect(x+21,182,3,2);
+  }
+}
+function drawCornWaterTint(){
+  const ox=Math.floor(cam.x);
+  for(let sx=0;sx<W;sx+=2){const wx=sx+ox,z=cornPoolAt(wx);
+    if(z){ctx.fillStyle='rgba(40,128,186,.24)';ctx.fillRect(sx,Math.round(z.y),2,192-z.y)}
+    else if(lvl.corn.off&&wx>6*T){ctx.fillStyle='rgba(201,181,77,.22)';ctx.fillRect(sx,0,2,192)}
+  }
+}
+function drawCornWater(){
+  const ox=Math.floor(cam.x),c=lvl.corn;
+  // Continuous deep water, clipped per column so the drying front is visible and exact.
+  for(let sx=0;sx<W;sx+=2){const wx=sx+ox,z=cornPoolAt(wx);if(!z)continue;const y=Math.round(z.y+Math.sin(wx*.045+frame*.035)*1.2);
+    ctx.fillStyle='#92d8e8';ctx.fillRect(sx,y,2,1);
+  }
+  for(const f of CORN_FLOWS){if(c.escaped)break;const x=f.a*T-ox,w=(f.b-f.a+1)*T;if(x>W||x+w<0)continue;
+    for(let k=0;k<20;k++){const px=x+(k*37+frame*.9)%w,py=f.top+8+(k*13)%Math.max(1,f.bottom-f.top-14);if(cornPoolAt(px+ox)){ctx.fillStyle='rgba(160,229,245,.55)';ctx.fillRect(px,py,5,1);ctx.fillRect(px+4,py-1,1,3)}}
+  }
+  // An opaque foreground leaf fold conceals the grotto until the player dives into it.
+  if(!c.secret){const x=26*T-ox;ctx.fillStyle='#315b41';ctx.fillRect(x,145,11*T,47);ctx.strokeStyle='#527c4d';ctx.lineWidth=1;for(let k=0;k<7;k++){ctx.beginPath();ctx.moveTo(x+k*25,192);ctx.lineTo(x+k*25+18,150);ctx.stroke()}ctx.fillStyle='#80a65d';ctx.fillRect(x,145,11*T,2)}
+  // Subtle bubbles mark the secret opening; reveal the chamber title only on discovery.
+  if(!c.escaped){const x=30*T-ox;if(x>-10&&x<W){ctx.fillStyle='#e4f9d0';ctx.fillRect(x,132-(frame%55),1,2);ctx.fillRect(x+7,130-((frame+20)%60),1,1)}}
+  if(c.running){const x=cornDryFront()-ox;ctx.fillStyle='rgba(242,230,170,.3)';ctx.fillRect(x-9,32,9,160);ctx.fillStyle='#f4e6ad';for(let y=36;y<192;y+=8)ctx.fillRect(x+Math.sin(y+frame*.1)*2,y,2,4)}
+}
+function drawCornSwitch(x,y){
+  const on=lvl.corn.off;
+  ctx.fillStyle='#183d43';ctx.fillRect(x-2,y-2,20,20);ctx.fillStyle=on?'#b6dc79':'#70c5df';ctx.fillRect(x,y,16,16);
+  ctx.fillStyle='#ecf9ee';ctx.fillRect(x+2,y+2,12,2);ctx.fillStyle='#254c50';ctx.fillRect(x+6,y+5,4,8);ctx.fillStyle=on?'#83b34f':'#f9df76';ctx.fillRect(x+3,y+(on?9:5),10,3);
+  drawText(ctx,on?'SWIM RIGHT >':'STOP WATER',x+8,y-16,on?'#c5f098':'#fff3b5',1,'#153c38','center');
+  if(!on){drawText(ctx,'^',x+8,y+23,'#fff3b5',1,null,'center')}
+}
+// Stylized cutaway: nucleoid loop and cytoplasmic dots are illustrative, not visible unaided.
+function cornBacteriumSprite(fr){return mk(34,26,({R,P,E})=>{
+  const dark='#431c50',rim='#c84186',body='#f18bc5',light='#ffd9ee';
+  // One polar flagellum; short, distinct pili instead of fins or an eye.
+  for(let k=0;k<10;k++){const y=12+Math.round(Math.sin(k*.65+fr*Math.PI/2)*3);P(24+k,y,dark);P(24+k,y-1,'#efb1e5')}
+  for(const [x,y,h]of [[7,7,4],[14,5,5],[22,3,5],[6,18,5],[14,18,5],[22,15,5]]){
+    R(x,y,1,h,dark);R(x,y+1,1,h-2,'#f7c4e9');
+  }
+  // Overlapping round ends and a broad body create a blunt capsule, with a slight tilt.
+  E(10,15,7,6,dark);E(19,11,7,6,dark);
+  E(10,14,6,5,rim);E(18,11,6,5,rim);R(10,9,9,9,rim);
+  E(10,13,5,4,body);E(18,10,5,4,body);R(10,9,9,7,body);
+  R(7,10,5,1,light);P(6,11,light);R(17,7,4,1,light);
+  // Compact DNA loop plus a few separated ribosome dots.
+  R(13,10,4,1,'#85407d');P(12,11,'#85407d');P(12,12,'#85407d');R(13,13,4,1,'#85407d');P(17,11,'#85407d');P(17,12,'#85407d');
+  P(8,14,'#a3428a');P(10,16,'#a3428a');P(20,10,'#a3428a');P(20,13,'#a3428a');
+},null)}
+function drawCornBacterium(x,y,e){
+  const sprite=TL.bacteria[Math.floor(e.t/7)%4][e.dir>0?'l':'r'];
+  ctx.globalAlpha=e.enemy?1:.6;ctx.drawImage(sprite,x-5,y-6);ctx.globalAlpha=1;
+}
+function drawCornHUD(){
+  const c=lvl.corn,learned=c.strokes>=4&&c.dived;
+  ctx.fillStyle='rgba(12,33,33,.9)';ctx.fillRect(0,202,W,learned&&!c.off?11:22);
+  // Three connected corners: environment fades when the leaf dries.
+  const pts=[[11,219],[20,205],[29,219]];ctx.strokeStyle='#b5d88d';ctx.lineWidth=1;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
+  pts.forEach(([x,y],i)=>{ctx.fillStyle=c.seen>i&&!(i===2&&c.off)?'#d9ed8c':'#547372';ctx.fillRect(x-1,y-1,3,3)});
+  drawText(ctx,'HOST',40,205,c.seen>=1?'#dce9bc':'#719082',1,null);
+  drawText(ctx,'+ PATHOGEN',70,205,c.seen>=2?'#dce9bc':'#719082',1,null);
+  drawText(ctx,'+ ENVIRONMENT',136,205,c.seen>=3&&!c.off?'#dce9bc':'#719082',1,null);
+  drawText(ctx,TOUCH?'B':'X',347,205,'#edc2f2',1,null);
+  ctx.fillStyle='#172f37';ctx.fillRect(357,204,37,7);ctx.fillStyle=player.dashCD>0?'#69aebd':'#bbf6dc';ctx.fillRect(358,205,Math.round(35*(1-Math.min(70,player.dashCD||0)/70)),5);
+  const hint=c.escaped?'LEAF DRY: OLD LESIONS REMAIN':c.running?'WATER RECEDING - KEEP SWIMMING!':c.off?'SWIM RIGHT TO START THE ESCAPE':learned?'':player.swimming?(TOUCH?'TAP A: PADDLE   DOWN: DIVE':'TAP JUMP: PADDLE   DOWN: DIVE'):'DIVE INTO THE FIRST DROPLET';
+  drawText(ctx,hint,40,215,c.off?'#bcf290':'#a3e4f1',1,null);
+
+}
+function drawCornGoal(x,y){
+  ell(ctx,x+42,y+48,30,36,'#163c43');ell(ctx,x+42,y+48,27,33,'#b5dbe0');ell(ctx,x+42,y+45,22,27,'#39747c');
+  ctx.fillStyle='#ecf9e7';ctx.fillRect(x+26,y+22,12,2);ctx.fillStyle='#253f40';ctx.fillRect(x+33,y+62,18,22);ctx.fillStyle=lvl.corn.off?'#c9f48c':'#d4a360';ctx.fillRect(x+36,y+65,12,19);
+  ctx.fillStyle='#597778';ctx.fillRect(x+14,y+80,56,4);drawText(ctx,'SAMPLE CAPSULE',x+42,y+4,'#ebf4cf',1,'#173b32','center');
+}
+
 /* =====================================================================
    MAIN LOOP
    ===================================================================== */
@@ -2490,7 +2902,7 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 window.__pp={get state(){return state},set state(v){state=v},get player(){return player},get ents(){return ents},get lvl(){return lvl},
-  setTier(t){tier=t},goLevel(i){levelIdx=i;checkpoint=null;startLevel(true)},warp(tx){player.x=tx*T;player.y=0;cam.x=clamp(tx*T-W*.4,0,lvl.w*T-W)},
+  setTier(t){tier=t},goLevel(i){campaignActive=false;levelIdx=i;checkpoint=null;startLevel(true)},warp(tx){player.x=tx*T;player.y=0;cam.x=clamp(tx*T-W*.4,0,lvl.w*T-W)},
   get noteQ(){return noteQ},get seeds(){return seeds},set seeds(v){seeds=v},get bossRef(){return bossRef},newGame,FONT_SRC};
 </script>
 <!-- Cloudflare Web Analytics -->
