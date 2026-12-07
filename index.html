@@ -25,6 +25,7 @@ body.side #stage{position:fixed;left:0;top:0;transform-origin:0 0}
 #rot button{margin-top:6px;padding:12px 18px;border:2px solid #8ad85a;border-radius:8px;background:#1c2a18;color:#8ad85a;font:bold 14px monospace}
 #touch .b{position:absolute;bottom:22px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 22px monospace;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none}
 body.on-map #touch{display:none!important}
+body.on-pick #touch .b:not([data-k="pause"]):not([data-k="mute"]){display:none!important}
 </style>
 </head>
 <body>
@@ -359,6 +360,7 @@ cv.addEventListener('pointerdown',e=>{
     if(y>=112&&y<142&&x>=40&&x<W-40){pressed[x<W/2?'left':'right']=true;return}
     pressed.start=true;return}
   if(state==='pick'){const b=PICK.btn;if(x>=b.x&&x<b.x+b.w&&y>=b.y-4&&y<b.y+b.h+4){pressed.start=true;return}
+    const m=PICK.modes;if(y>=m.y&&y<m.y+m.h){for(let i=0;i<NOTE_MODES.length;i++)if(x>=m.x(i)&&x<m.x(i)+m.w){if(i!==noteMode)setNoteMode(i);return}}
     for(let i=0;i<SCIENTISTS.length;i++){const cx=PICK.x(i);if(x>=cx-36&&x<cx+36&&y>=PICK.y-8&&y<PICK.y+92){if(i!==sciI){setScientist(i);SFX.pop()}return}}return}
   if(state==='quiz'){if(quiz.pick>=0&&quiz.t>40)pressed.start=true;return}
   if(state==='pause'){if(mapClosed.has(0)&&x>=211&&y>=194&&y<216){ExtensionMap.open(false);return}if(y>=178&&y<194){cycleNoteMode();return}if(y>=PAUSE_BOOK_Y-4&&y<PAUSE_BOOK_Y+20&&x>=18&&x<193){openBook('pause');return}pressed.pause=true;return}
@@ -1539,9 +1541,11 @@ function hitHaus(o){o.hp--;puff(o.x+8,o.y+o.h-8,'#ffb040',8,1.6);tone(300,.08,'s
 
 /* ---------- notes ---------- */
 const NOTE_MODES=['ADVENTURE','LEARNING','MINIMAL'];
+const NOTE_MODE_DESCRIPTIONS=['BRIEF DISCOVERIES WHILE YOU PLAY.','PAUSE FOR NOTES. CONTINUE WHEN YOU ARE READY.','ESSENTIAL MESSAGES ONLY.'];
 let noteMode=0;try{const v=+localStorage.getItem('pp_notes');if(Number.isInteger(v)&&v>=0&&v<3)noteMode=v}catch(e){}
 const ESSENTIAL_NOTES=new Set(['cornswim','corndry','boss','sprayer','check','cull','bugspray','nemaspray','virspray','pcr','refold','bleach','rnaseboss','canrelease','rnasestun','rnasetough','rnaseheal','gloves','haus','effector','nucleus','defense','rosburst','kwait','hr']);
-function cycleNoteMode(){noteMode=(noteMode+1)%3;noteQ=[];try{localStorage.setItem('pp_notes',String(noteMode))}catch(e){}SFX.pop()}
+function setNoteMode(i){noteMode=i;noteQ=[];try{localStorage.setItem('pp_notes',String(noteMode))}catch(e){}SFX.pop()}
+function cycleNoteMode(){setNoteMode((noteMode+1)%NOTE_MODES.length)}
 function learningPauseNote(){
   // Let the microscope reveal advance until the message panel is visible.
   const n=noteQ[0];return noteMode===1&&n&&!n.compact&&irisT<IRIS*.5?n:null;
@@ -1978,6 +1982,7 @@ function update(){
   if(pressed.mute){muted=!muted;syncMuteBtn();if(master)master.gain.value=muted?0:.45;muteT=80;try{localStorage.setItem('pp_mute',muted?'1':'0')}catch(e){}}
   if(muteT>0)muteT--;
   document.body.classList.toggle('on-map',state==='map'||state==='book');
+  document.body.classList.toggle('on-pick',state==='pick');
   if(TOUCH){const bb=document.getElementById('bugBtn'),v=inLab()&&state!=='title'&&state!=='pick'?'none':'flex';if(bb&&bb.style.display!==v)bb.style.display=v}
   if(pressed.pause&&['play','intro','scope','tmach','puddle','quiz'].includes(state)){pauseGame();return}
   switch(state){
@@ -1986,6 +1991,7 @@ function update(){
       if(pressed.left||pressed.right){diffI=(diffI+(pressed.right?1:2))%3;try{localStorage.setItem('pp_diff',diffI)}catch(e){}initAudio();SFX.pop()}if(pressed.start||pressed.jump){initAudio();state='pick';SFX.pop()}break;
     case 'pick':titleT++;if(!songName&&AC)playSong('title');
       if(pressed.left||pressed.right){setScientist((sciI+(pressed.right?1:SCIENTISTS.length-1))%SCIENTISTS.length);SFX.pop()}
+      if(pressed.education){cycleNoteMode();break}
       if(pressed.pause){state='title';break}
       if(pressed.start||pressed.jump){initAudio();newGame()}break;
     case 'intro':introT--;if(introT<=0||(introT<(introFull?200:110)&&(pressed.start||pressed.jump))){if(lvl.scope&&introFull)startScope();else if(lvl.tmach&&introFull)startTmach();else if(lvl.corn&&!(checkpoint&&checkpoint.level===levelIdx))startPuddle();else{state='play';playSong(lvl.bossStarted?'boss':THEMES[lvl.theme].music)}}break;
@@ -2756,22 +2762,28 @@ function drawTitle(){
   ctx.fillStyle='rgba(14,10,24,0.7)';ctx.fillRect(0,211,W,13);drawText(ctx,'DESIGNED BY MICHELE WISEMAN, 2026',W/2,214,'#e8e0f0',1,null,'center');
 }
 /* scientist select: shown after starting from the title screen */
-const PICK={x:i=>W/2+(i-1.5)*84,y:56,btn:{x:W/2-60,y:172,w:120,h:18}};
+const PICK={x:i=>W/2+(i-1.5)*84,y:40,modes:{x:i=>18+i*124,y:148,w:116,h:20},btn:{x:W/2-60,y:190,w:120,h:18}};
 function drawPick(){
   drawTitleBG(false);
-  ctx.fillStyle='rgba(14,10,24,0.8)';ctx.fillRect(12,14,W-24,H-28);
-  drawText(ctx,'CHOOSE YOUR SCIENTIST',W/2,24,'#8ad85a',2,'#163010','center');
+  ctx.fillStyle='rgba(14,10,24,0.8)';ctx.fillRect(12,8,W-24,H-12);
+  drawText(ctx,'CHOOSE YOUR SCIENTIST',W/2,16,'#8ad85a',2,'#163010','center');
   SCIENTISTS.forEach((sc,i)=>{const on=i===sciI,cx=PICK.x(i);
     if(on){ctx.fillStyle='rgba(242,196,58,0.22)';ctx.fillRect(cx-32,PICK.y-6,64,96);ctx.fillStyle='#f2c43a';ctx.fillRect(cx-32,PICK.y-6,64,2);ctx.fillRect(cx-32,PICK.y+88,64,2)}
     const fr=on?[2,3,4,3][Math.floor(frame/8)%4]:0;
     ctx.drawImage(SPR.players[i][0][fr].r,cx-24,PICK.y+(on?0:4),48,72);
     drawText(ctx,sc.n,cx,PICK.y+78,on?'#f2c43a':'#a8a0c0',1,null,'center')});
+  drawText(ctx,'CHOOSE YOUR PLAY STYLE',W/2,136,'#c8c0d8',1,null,'center');
+  const m=PICK.modes;
+  NOTE_MODES.forEach((label,i)=>{const on=i===noteMode,x=m.x(i);panel(x,m.y,m.w,m.h,on?'#8ad85a':'#59516d');
+    if(on){ctx.fillStyle='#294b25';ctx.fillRect(x+2,m.y+2,m.w-4,m.h-4)}
+    drawText(ctx,(on?'> ':'')+label+(on?' <':''),x+m.w/2,m.y+7,on?'#efffdc':'#bcb4cc',1,null,'center')});
+  drawText(ctx,NOTE_MODE_DESCRIPTIONS[noteMode],W/2,174,'#e8e0f0',1,null,'center');
   const b=PICK.btn,blink=frame%60<40;
   if(TOUCH){ctx.fillStyle='#3f7a2a';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#8ad85a';ctx.fillRect(b.x,b.y,b.w,2);
     drawText(ctx,'TAP TO START',W/2,b.y+6,'#fff',1,'#163010','center');
-    drawText(ctx,'TAP A SCIENTIST TO CHOOSE   II: BACK',W/2,196,'#c8c0d8',1,null,'center')}
+    drawText(ctx,'TAP A SCIENTIST AND PLAY STYLE   II: BACK',W/2,212,'#c8c0d8',1,null,'center')}
   else{if(blink)drawText(ctx,'PRESS ENTER TO START',W/2,b.y+6,'#fff',1,'#1a1020','center');
-    drawText(ctx,'LEFT/RIGHT: CHOOSE    ESC: BACK',W/2,196,'#c8c0d8',1,null,'center')}
+    drawText(ctx,'LEFT/RIGHT: SCIENTIST   E: MODE   ESC: BACK',W/2,212,'#c8c0d8',1,null,'center')}
 }
 function drawVictory(){
   ctx.fillStyle='#120e22';ctx.fillRect(0,0,W,H);
