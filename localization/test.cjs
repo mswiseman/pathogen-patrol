@@ -33,5 +33,16 @@ assert(run("noteBox(noteQ[0]).lines.join(' ').startsWith('SPÉCIMEN')"));
 // Reload reads pp_lang, and storage-denied contexts fall back safely to English.
 for(const denied of [false,true]){const env={...box,localStorage:denied?{getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}}:box.localStorage};env.window=env;vm.createContext(env);vm.runInContext(game,env);assert.equal(vm.runInContext('language',env),denied?'en':'fr')}
 run("levelIdx=5;startLevel(true)");assert.equal(run('stageLabel()'),'CLEAN PLANT NETWORK');
+// Translated disease-triangle labels must remain separate from each other and the dash meter.
+run("levelIdx=7;startLevel(true)");
+for(const lang of ['en','es','fr']){
+ run('setLanguage('+JSON.stringify(lang)+')');
+ const labels=run(`(()=>{const original=drawText,labels=[];
+  drawText=(g,s,x,y,...rest)=>{if(y===205)labels.push({s,x,w:textW(s)});return original(g,s,x,y,...rest)};
+  try{drawCornHUD()}finally{drawText=original}return labels})()`);
+ assert.deepEqual(Array.from(labels,l=>l.s),['HOST','+ PATHOGEN','+ ENVIRONMENT','X']);
+ for(let i=1;i<labels.length;i++)assert(labels[i-1].x+labels[i-1].w<labels[i].x,'Translated triangle labels do not overlap');
+ assert(run("textW('CLEAN ROOM')<SPR.cleanroom.width-8"),'Translated clean-room sign fits its sprite');
+}
 assert(!game.includes("title:'Virus lab'"));assert.equal((html.match(/static.cloudflareinsights.com\/beacon.min.js/g)||[]).length,1);
-console.log('PASS: scientific coverage; accents; note/quiz/lesson/notebook fit; saved-language reload; storage-denied fallback; keyboard selector; paused reading clock; active specimen retranslation; unchanged progress; Clean Plant Network; one analytics beacon.');
+console.log('PASS: scientific coverage; accents; note/quiz/lesson/notebook fit; saved-language reload; storage-denied fallback; keyboard selector; paused reading clock; active specimen retranslation; unchanged progress; Clean Plant Network; triangle HUD and clean-room sign fit; one analytics beacon.');
