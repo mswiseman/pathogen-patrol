@@ -695,7 +695,7 @@ function buildSprites(){
    THEMES: tiles + parallax backgrounds
    ===================================================================== */
 const THEMES={
-  corn:{grass:'#9dcc59',grassL:'#dcf69a',grassD:'#4b8438',dirt:'#437443',dirtD:'#2c543d',dirtL:'#639a4c',sky:[[0,'#194b49'],[.5,'#438465'],[1,'#a5cd78']],music:'field',name:'DEWDROP DIVE',flat:1},
+  corn:{grass:'#9dcc59',grassL:'#dcf69a',grassD:'#4b8438',dirt:'#437443',dirtD:'#2c543d',dirtL:'#639a4c',sky:[[0,'#194b49'],[.5,'#438465'],[1,'#a5cd78']],music:'field',name:'STORM ON THE CORN LEAF',flat:1},
   field:{grass:'#5cb83a',grassL:'#8ad85a',grassD:'#3a8a2a',dirt:'#8a5a34',dirtD:'#6a4224',dirtL:'#a8744a',sky:[[0,'#3f9be6'],[.7,'#9fd8fa'],[1,'#d6f2ff']],music:'field',name:'TOMATO FIELDS'},
   greenhouse:{grass:'#4a9a6a',grassL:'#7ac890',grassD:'#2f6e4a',dirt:'#5c4a3a',dirtD:'#40342a',dirtL:'#76624a',sky:[[0,'#8ccac0'],[1,'#e4f6ef']],music:'greenhouse',name:'THE SOGGY GREENHOUSE'},
   lab:{grass:'#3a4652',grassL:'#6a7a88',grassD:'#20282f',dirt:'#c4ced6',dirtD:'#a2b0bb',dirtL:'#dfe6eb',sky:[[0,'#c8d6de'],[1,'#e8eef2']],music:'lab',name:'THE CLEAN PLANT LAB',flat:1,lab:1},
@@ -1073,7 +1073,7 @@ function startQuiz(){const ci=Math.floor(Math.random()*CASES[levelIdx].length),c
   quiz={c,ci,o:ord.map(i=>c.o[i]),a:ord.indexOf(c.a),pick:-1,t:0,at:0,
     blocks:QZ.bx.map((x,i)=>({i,x,y:QZ.by,w:QZ.bw,h:QZ.bh,bump:0}))};
   player={x:28,y:QZ.floor-22,w:10,h:22,vx:0,vy:0,dir:1,onGround:true,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
-  cam.x=0;parts=[];ftxt=[];noteQ=[];flash=0;state='quiz';playSong('title')}
+  cam.x=0;cam.y=0;parts=[];ftxt=[];noteQ=[];flash=0;state='quiz';playSong('title')}
 function quizAnswer(i){const q=quiz,b=q.blocks[i];q.pick=i;q.at=q.t;addBook('case_'+levelIdx+'_'+q.ci);
   if(i===q.a){diag[levelIdx]=1;lives++;score+=1000;SFX.oneup();ftxt.push({x:b.x+b.w/2,y:b.y-10,s:'+1 LIFE!',t:80});
     for(let k=0;k<40;k++)parts.push({x:b.x+b.w/2,y:b.y,vx:(rand()-.5)*4,vy:-rand()*4-1,g:.12,life:40+rand()*30,col:['#f2c43a','#5cb83a','#e86a9a','#8fd0ec','#fff'][k%5],sz:2})}
@@ -1179,10 +1179,10 @@ const LESSONS=[
 /* =====================================================================
    LEVELS
    ===================================================================== */
-const SOLID=new Set(['I','r','#','S','C','?','P','L','Q','R','U','p','q','E','Y','B','b','K']);
+const SOLID=new Set(['I','r','#','S','C','?','P','L','Q','R','U','p','q','E','Y','B','b','K','J','V','F']);
 class LB{
-  constructor(w){this.w=w;this.t=Array.from({length:ROWS},()=>Array(w).fill('.'));this.sp=[];this.specN=0}
-  s(x,y,c){if(x>=0&&x<this.w&&y>=0&&y<ROWS)this.t[y][x]=c}
+  constructor(w,rows=ROWS){this.w=w;this.t=Array.from({length:rows},()=>Array(w).fill('.'));this.sp=[];this.specN=0}
+  s(x,y,c){if(x>=0&&x<this.w&&y>=0&&y<this.t.length)this.t[y][x]=c}
   gnd(a,b){for(let x=a;x<=b;x++)for(let y=12;y<ROWS;y++)this.s(x,y,'#')}
   blk(x,y,str){[...str].forEach((c,i)=>this.s(x+i,y,c))}
   coins(x,y,n){for(let i=0;i<n;i++)this.s(x+i,y,'o')}
@@ -1323,28 +1323,41 @@ function level5(){
 // Bacterial leaf streak: Nebraska Extension; PHYTO-01-20-0018-PER.
 // Water films are enlarged for play; the drying transition compresses time.
 function levelCorn(){
-  const B=new LB(128);B.theme='corn';B.label='CORN';B.start=[3,11];B.gnd(0,127);
-  // Launch ledge and a roomy first droplet: an arc teaches swimming strokes.
+  const B=new LB(224,44);B.theme='corn';B.label='CORN';B.start=[3,11];
+  const fill=(a,b,top,bottom=43,c='S')=>{for(let x=a;x<=b;x++)for(let y=top;y<=bottom;y++)B.s(x,y,c)};
+  // A submerged corn-leaf fold, exaggerated to three screens deep for exploration.
+  fill(0,5,12);fill(6,141,42);fill(0,7,0,1);fill(16,32,0,1);
   B.blk(3,8,'P');
-  for(const [x,y]of [[8,9],[10,7],[12,5],[15,4],[18,5],[21,7]])B.s(x,y,'o');
-  B.e('spec',20,5);
-  // Secret grotto: a low leaf fold, with a two-tile opening to dive through.
-  B.blk(26,8,'SSS..SSSSSS');B.blk(26,9,'S');B.blk(26,10,'S');B.blk(36,9,'S');B.blk(36,10,'S');
-  B.e('spec',34,10);B.e('life',32,10);B.coins(30,10,3);
-  // Rounded central ridge separates genuinely different upper and lower routes.
-  B.blk(41,7,'SS');B.blk(43,6,'SS');
-  for(let x=43;x<=73;x++){B.s(x,7,'S');if(x>44&&x<72)B.s(x,6,'S')}
-  B.blk(74,7,'SS');
-  B.coins(46,3,5);B.coins(59,3,5);B.e('spec',62,3);B.e('bacterium',54,5);
-  B.coins(44,9,5);B.coins(58,9,5);B.coins(69,9,4);
-  B.e('bacterium',53,10);B.e('bacterium',68,10);
-  // Reunion pool: land to save before the switch and the drying escape.
-  B.e('check',83);B.plat(84,9,4);B.blk(91,8,'I');
-  // Escape: descend under an arch, then rise over a leaf fold to the dry tip.
-  for(let x=98;x<=100;x++)for(let y=0;y<=6;y++)B.s(x,y,'S');
-  for(let x=106;x<=108;x++)for(let y=9;y<12;y++)B.s(x,y,'S');
-  B.s(96,7,'o');B.s(97,8,'o');B.coins(98,9,3);B.s(102,8,'o');B.s(103,7,'o');B.coins(104,6,2);B.coins(110,6,4);
-  B.e('goal',119);
+  fill(6,14,15,16);fill(20,29,23,24);fill(6,16,30,31);
+  fill(29,32,0,31); // the first passage is at the bottom of the dive
+  for(const [x,y]of [[11,7],[13,11],[17,14],[22,18],[18,24],[12,27],[18,32],[23,35],[27,37]])B.s(x,y,'o');
+  B.e('spec',22,32);B.e('bacterium',24,29);
+  B.plat(37,38,7);B.e('check',39,37);B.coins(35,35,4);
+  // Lift currents connect a high passage and a broad, gently assisted lower route.
+  fill(33,93,0,13);fill(61,90,31,34);fill(61,64,30,30);fill(88,90,30,30);
+  B.plat(60,25,5);B.plat(72,22,4);B.plat(82,26,5);
+  B.coins(51,35,3);B.coins(52,25,3);B.coins(60,18,5);B.coins(76,18,5);
+  B.e('bacterium',70,20,{motion:'dart'});B.e('bacterium',86,25);
+  B.coins(65,37,6);B.coins(80,37,6);B.e('bacterium',73,40);B.e('bacterium',88,39,{motion:'dart'});
+  // A concealed side pocket opens into the lift. Bubbles, not text, hint at it.
+  fill(35,47,18,18);fill(35,35,19,26);fill(35,47,27,27);
+  B.e('spec',41,24);B.e('life',39,25);B.coins(37,22,5);
+  B.e('spec',87,18);
+  // Both routes rejoin low in the irrigation chamber.
+  fill(94,97,0,30);fill(98,141,0,3);fill(138,141,15,41);
+  fill(98,137,23,23);fill(122,127,23,23,'V');
+  B.blk(108,35,'J');B.coins(101,36,4);B.coins(113,35,4);
+  B.e('bacterium',103,39);B.e('bacterium',115,31,{motion:'dart'});B.e('bacterium',132,28);
+  B.coins(123,33,2);B.coins(124,27,2);B.coins(124,18,2);B.coins(130,10,5);
+  B.plat(136,13,9);B.e('check',139,12);
+  // One checkpoint BEFORE the finale. Switch off irrigation, then follow the drying water.
+  fill(142,164,14);fill(142,184,0,3);B.blk(147,9,'I');fill(153,153,4,13,'F');
+  fill(160,162,4,8);fill(165,184,20);fill(171,174,13,19);fill(177,179,4,11);
+  for(const [x,y]of [[156,10],[158,11],[162,12],[165,14],[168,15],[170,11],[174,10],[176,13],[179,15],[182,14],[184,13]])B.s(x,y,'o');
+  // The final water pocket gives way to forgiving, short jumps across exposed leaf ridges.
+  fill(185,191,18);fill(196,200,16);fill(204,209,14);fill(213,223,12);
+  B.coins(187,15,3);B.coins(192,12,3);B.coins(201,10,2);B.coins(210,8,2);
+  B.e('goal',216,11);
   return B;
 }
 SPECS.push([
@@ -1370,7 +1383,7 @@ const DIFFS=[
 let diffI=1;try{const v=localStorage.getItem('pp_diff');if(v!==null&&DIFFS[+v])diffI=+v}catch(e){}
 const DIFF=()=>DIFFS[diffI];
 let state='title',levelIdx=0,lvl=null,TL=null,BG=null,player=null,ents=[],parts=[];
-let cam={x:0},lives=3,seeds=0,score=0,tier=0,frame=0,shake=0,flash=0;
+let cam={x:0,y:0},lives=3,seeds=0,score=0,tier=0,frame=0,shake=0,flash=0;
 let quiz=null,checkpoint=null,specs=LEVELS.map(()=>new Set()),diag={},seenNotes={},noteQ=[];
 /* notes already shown stay shown: remembered between visits (pp_seen), plus anything already in the notebook */
 try{seenNotes=JSON.parse(localStorage.getItem('pp_seen')||'{}')||{}}catch(e){}
@@ -1401,8 +1414,15 @@ function validCampaign(v){
 // Preserve the old linear campaign's completed cases and current visit when introducing the map.
 // Corn has moved earlier in the route: do not pretend it was completed by an existing player.
 function migrateCampaign(v){
-  if(!v||v.v!==1||!Number.isInteger(v.level)||v.level<0||v.level>=LEVELS.length)return v;
-  return {...v,v:2,phase:v.phase||'level',closed:Array.from({length:v.level},(_,i)=>i),unlocked:[v.level]};
+  if(!v)return v;
+  if(v.v===1&&Number.isInteger(v.level)&&v.level>=0&&v.level<LEVELS.length){
+    v={...v,v:2,phase:v.phase||'level',closed:Array.from({length:v.level},(_,i)=>i),unlocked:[v.level]};
+  }
+  // Preserve the old corn checkpoint's position before the finale in the rebuilt level.
+  if(v.v===2&&v.level===7&&v.checkpoint&&v.checkpoint.level===7&&v.checkpoint.x===83){
+    v={...v,checkpoint:{level:7,x:139}};
+  }
+  return v;
 }
 try{const v=migrateCampaign(JSON.parse(localStorage.getItem('pp_campaign')||'null'));if(validCampaign(v))campaignSave=v}catch(e){}
 function saveCampaign(phase='level'){
@@ -1430,7 +1450,7 @@ function newGame(){mapClosed=new Set();mapUnlocked=new Set();campaignActive=true
 function startLevel(full){
   wallets[walletKey]=seeds;
   const B=LEVELS[levelIdx]();walletKey=currencyKey(B.theme);seeds=wallets[walletKey]||0;
-  lvl={w:B.w,t:B.t,theme:B.theme,spawns:B.sp.map(s=>({...s,done:false})),arena:B.arena,room:B.room||null,wallL:null,bossStarted:false,bossDone:false,bumps:{},petriLit:{},corn:B.theme==='corn'?{off:false,dry:0,seen:0,secret:false,running:false,escaped:false,escapeT:0,retries:0,strokes:0,dived:false,dashed:false}:null,
+  lvl={w:B.w,t:B.t,theme:B.theme,spawns:B.sp.map(s=>({...s,done:false})),arena:B.arena,room:B.room||null,wallL:null,bossStarted:false,bossDone:false,bumps:{},petriLit:{},corn:B.theme==='corn'?{off:false,dry:0,seen:0,secret:false,running:false,escaped:false,escapeT:0,retries:0,strokes:0,dived:false,dashed:false,flowOn:false}:null,
     scope:!!B.scope,tmach:!!B.tmach,label:B.label,defenseAt:B.defenseAt,hrAt:B.hrAt,nucX:B.nucX!=null?B.nucX*T+8:null,ros:false,hr:null,bounce:{}};
   if(!tileCache[B.theme])tileCache[B.theme]={tiles:makeTiles(THEMES[B.theme],levelIdx*31+7),bg:bgLayers(B.theme)};
   TL=tileCache[B.theme].tiles;BG=tileCache[B.theme].bg;
@@ -1438,14 +1458,14 @@ function startLevel(full){
   lvl.dnaRuns=[];lvl.dnaAt={};lvl.cycles=0;
   for(let ty=0;ty<ROWS;ty++)for(let tx=0;tx<lvl.w;tx++)if(lvl.t[ty][tx]==='D'&&(tx===0||lvl.t[ty][tx-1]!=='D')){let b=tx;while(lvl.t[ty][b+1]==='D')b++;
     const run={a:tx,b,y:ty,off:lvl.dnaRuns.length*97,crossed:false};lvl.dnaRuns.push(run);for(let x=tx;x<=b;x++)lvl.dnaAt[x+','+ty]=run}
-  let sx=B.start[0];
-  if(checkpoint&&checkpoint.level===levelIdx){sx=checkpoint.x;
+  let sx=B.start[0],sy=B.start[1];
+  if(checkpoint&&checkpoint.level===levelIdx){sx=checkpoint.x;if(lvl.corn){const flag=B.sp.find(e=>e.type==='check'&&e.x===sx);if(flag)sy=flag.y;lvl.corn.flowOn=sx>=139;openCornGates()}
     for(const s of lvl.spawns){if(s.type==='check'&&s.x===checkpoint.x)s.active=true;if(s.x<sx-2&&s.type!=='goal')s.done=true}}
   for(const s of lvl.spawns)if(s.type==='spec'&&specs[levelIdx].has(s.sid))s.done=true;
   for(const r of lvl.dnaRuns)if(r.b<sx){r.crossed=true;lvl.cycles+=6}
   if(B.defenseAt!=null&&sx>=B.defenseAt)lvl.ros=true;
-  player={x:sx*T+3,y:B.start[1]*T+T-22,w:10,h:22,vx:0,vy:0,dir:1,onGround:false,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
-  cam.x=clamp(player.x-W*.4,0,lvl.w*T-W);
+  player={x:sx*T+3,y:sy*T+T-22,w:10,h:22,vx:0,vy:0,dir:1,onGround:false,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
+  cam.x=clamp(player.x-W*.4,0,lvl.w*T-W);cam.y=lvl.corn?clamp(player.y-H*.45,0,lvl.t.length*T-H):0;
   if(full){lvlKills=0;timer=0;lvlCollected=0}
   if(tier<DIFF().startTier)tier=DIFF().startTier;
   state='intro';introT=full?260:150;introFull=full;saveCampaign();
@@ -1454,7 +1474,7 @@ function startLevel(full){
 let introT=0,introFull=true,clearT=0,goT=0,vicT=0,dieT=0,titleT=0;
 
 /* ---------- tiles ---------- */
-function tileAt(tx,ty){if(ty<0||ty>=ROWS)return '.';if(tx<0||tx>=lvl.w)return '#';return lvl.t[ty][tx]}
+function tileAt(tx,ty){if(ty<0||ty>=lvl.t.length)return '.';if(tx<0||tx>=lvl.w)return '#';return lvl.t[ty][tx]}
 const solidAt=(tx,ty)=>SOLID.has(tileAt(tx,ty));
 /* PCR-cycle platforms: denature (strands split, gap opens) -> anneal (primers dock at the ends) -> extend (polymerase fills in) */
 function dnaPhase(run){const P=DIFF().cyc,ph=((frame+run.off)%P)/P;return ph<.3?{k:'den',ph}:ph<.48?{k:'ann',ph}:{k:'ext',ph,fill:Math.min(1,(ph-.48)/.3)}}
@@ -1487,6 +1507,7 @@ function bump(tx,ty){
   for(const e of ents)if(e.enemy&&!e.dead&&!e.knocked&&Math.abs(e.y+e.h-ty*T)<3&&e.x+e.w>tx*T&&e.x<tx*T+T)knock(e,0);
   if(lvl.t[ty-1]&&lvl.t[ty-1][tx]==='o'){lvl.t[ty-1][tx]='.';gainSeed(tx*T+8,(ty-1)*T)}
   if(c==='I'){stopCornWater();return}
+  if(c==='J'){startCornFlow();return}
   if(c==='?'){lvl.t[ty][tx]='U';ents.push({type:'pop',x:tx*T+2,y:ty*T-14,w:12,h:14,vy:-5,t:0});gainSeed();note('petri')}
   else if(c==='R'){lvl.t[ty][tx]='U';
     ents.push({type:'rgene',item:true,x:tx*T+1,y:ty*T,w:14,h:16,vx:0,vy:0,dir:player.dir,emerge:16,t:0});SFX.sprout()}
@@ -1555,7 +1576,7 @@ const envSpd=()=>(env?ENV[env.k].spd:1)*DIFF().spd;
 const envHas=k=>env&&env.k===k;
 // Ireland is the introductory stage: quarter-rate blight drops, including drizzle.
 const blightDropDelay=frames=>frames*(lvl.theme==='famine'?4:1);
-const onScreen=e=>e.x+e.w>cam.x&&e.x<cam.x+W;
+const onScreen=e=>e.x+e.w>cam.x&&e.x<cam.x+W&&(!lvl.corn||(e.y+e.h>cam.y&&e.y<cam.y+H));
 function triggerEnv(){
   const pool=ENV_POOL[lvl.theme].filter(k=>k!==lastEnv),k=pool[Math.floor(rand()*pool.length)],d=ENV[k];
   lastEnv=k;env={k,t:900,max:900};
@@ -1594,7 +1615,7 @@ function updateParticles(){for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p
 function spawnFrom(s){
   const px=s.x*T,by=(s.y+1)*T;let e={type:s.type,t:0,dir:-1,vx:0,vy:0,enemy:true,stomp:true,id:s.sid};
   switch(s.type){
-    case 'bacterium':Object.assign(e,{w:18,h:12,stomp:false,homeX:px,baseY:s.y*T+(s.y>=10?12:0)});break;
+    case 'bacterium':Object.assign(e,{w:18,h:12,stomp:false,homeX:px,baseY:s.y*T+4,motion:s.motion||'patrol',cd:90,st:'rest'});break;
     case 'spore':Object.assign(e,{w:10,h:20});break;
     case 'beetle':Object.assign(e,{w:14,h:10,fly:true,homeX:px,baseY:by-12,vx:-.6});break;
     case 'nema':Object.assign(e,{w:10,h:0,st:'hide',cd:30,gy:12*T});e.x=px+3;e.y=e.gy;ents.push(e);return;
@@ -1613,8 +1634,8 @@ function spawnFrom(s){
     case 'life':Object.assign(e,{w:12,h:14,enemy:false,item:true});break;
     case 'spec':Object.assign(e,{w:14,h:12,enemy:false,item:true,baseY:s.y*T+2});break;
     case 'gloves':Object.assign(e,{w:14,h:14,enemy:false,item:true,baseY:s.y*T+1});break;
-    case 'check':Object.assign(e,{w:12,h:40,enemy:false,active:!!s.active,cx:s.x});e.x=px+2;e.y=12*T-40;ents.push(e);return;
-    case 'goal':Object.assign(e,{w:84,h:84,enemy:false});e.x=px;e.y=12*T-84;ents.push(e);return;
+    case 'check':Object.assign(e,{w:12,h:40,enemy:false,active:!!s.active,cx:s.x});e.x=px+2;e.y=(lvl.corn?by:12*T)-40;ents.push(e);return;
+    case 'goal':Object.assign(e,{w:84,h:84,enemy:false});e.x=px;e.y=(lvl.corn?by:12*T)-84;ents.push(e);return;
     case 'chloro':Object.assign(e,{w:40,h:12,enemy:false,plat:true,ox:px,range:(s.range||4)*T,sp:s.sp||.6,ph:hash(s.x)%300,dx:0});e.x=px;e.y=s.y*T;e.oy=e.y;ents.push(e);return;
     case 'vesicle':Object.assign(e,{w:30,h:12,enemy:false,plat:true,ox:px,range:(s.range||4)*T,sp:s.sp||.6,ph:hash(s.x)%300,dx:0});e.x=px;e.y=s.y*T;e.oy=e.y;ents.push(e);return;
     case 'mito':Object.assign(e,{w:44,h:12,enemy:false,plat:true,cd:40+hash(s.x)%60,dx:0});e.x=px;e.y=s.y*T;e.oy=e.y;ents.push(e);return;
@@ -1631,22 +1652,12 @@ function walk(e,sp){e.vy=Math.min(e.vy+.35,6);e.vx=e.dir*sp;if(moveX(e))e.dir*=-
 
 function updateEnt(e){
   e.t++;
-  if(e.knocked){e.vy+=.3;e.x+=e.vx;e.y+=e.vy;if(e.y>H+40)e.remove=true;return}
+  if(e.knocked){e.vy+=.3;e.x+=e.vx;e.y+=e.vy;if(e.y>lvl.t.length*T+40)e.remove=true;return}
   if(e.dead){if(--e.dt<=0)e.remove=true;return}
   const px=player.x+player.w/2,ex=e.x+e.w/2;
-  if(e.enemy&&!e.noted&&e.x<cam.x+W-24&&NOTES[e.type]){e.noted=1;note(e.type)}
+  if(e.enemy&&!e.noted&&onScreen(e)&&e.x<cam.x+W-24&&NOTES[e.type]){e.noted=1;note(e.type)}
   switch(e.type){
-    case 'bacterium':{
-      const wet=cornPoolAt(e.homeX+9),phase=(e.t+Math.floor(e.homeX))%120;
-      e.enemy=!!wet;
-      if(wet){
-        // Brief pauses followed by short runs, rather than a fish-like sine patrol.
-        if(phase===0||Math.abs(e.x-e.homeX)>32)e.dir=e.x>e.homeX?-1:1;
-        e.vx=phase<38?0:e.dir*(e.baseY>=160?.38:.65)*DIFF().spd;moveX(e);
-        e.y=Math.max(wet.y+8,e.baseY+Math.round(Math.sin(e.t*.04)*(e.baseY>=160?2:4)));
-      }else{e.y=12*T-e.h;e.vx=0}
-      break}
-
+    case 'bacterium':updateCornBacterium(e);break;
     case 'spore':walk(e,.45*envSpd());break;
     case 'tmv':walk(e,.4*envSpd());break;
     case 'rnase':{
@@ -1742,7 +1753,7 @@ function updateEnt(e){
       break;
     case 'coat':case 'life':case 'sprayer':
       if(e.emerge>0){e.emerge--;e.y-=1;if(e.emerge===0&&e.type!=='sprayer')e.vx=e.type==='life'?1.2:.9;break}
-      if(e.type!=='sprayer'){e.vy=Math.min(e.vy+.3,6);if(moveX(e))e.vx=-e.vx||.9;moveY(e);if(e.y>H+20)e.remove=true}
+      if(e.type!=='sprayer'){e.vy=Math.min(e.vy+.3,6);if(moveX(e))e.vx=-e.vx||.9;moveY(e);if(e.y>lvl.t.length*T+20)e.remove=true}
       break;
     case 'gloves':e.y=e.baseY+Math.sin(e.t*.08)*2;if(e.t%16===0)parts.push({x:e.x+rand()*14,y:e.y+rand()*12,vx:0,vy:-.3,g:0,life:20,col:'#c8d8ff',sz:1});break;
     case 'spec':e.y=e.baseY+Math.sin(e.t*.08)*2;if(e.t%20===0)parts.push({x:e.x+rand()*14,y:e.y+rand()*12,vx:0,vy:-.3,g:0,life:20,col:'#fff',sz:1});break;
@@ -1915,7 +1926,7 @@ function updatePlayer(){
     else if(c==='g'&&p.y+p.h>ty*T+10)inGoo=true;
     else if((c==='w'||c==='W')&&p.y+p.h>12*T+6){SFX.splash();puff(p.x+5,12*T+4,'#bfe6ff',14,2.5);die();return}}
   if(inGoo){if(Math.abs(p.vx)>.8)p.vx=Math.sign(p.vx)*.8;note('goo');if(frame%10===0)parts.push({x:p.x+2+rand()*6,y:p.y+p.h-2,vx:0,vy:.2,g:.05,life:14,col:'#8a6a2a',sz:1})}
-  if(p.y>H+24){die();return}
+  if(p.y>lvl.t.length*T+24){if(lvl.corn)cornRescue();else die();return}
   // animation
   if(p.onGround&&Math.abs(p.vx)>.15)p.anim+=Math.abs(p.vx)*.11;
 }
@@ -2036,9 +2047,9 @@ function updatePlay(){
       else if(e.type==='life'){lives++;SFX.oneup();ftxt.push({x:player.x+5,y:player.y-8,s:'1UP',t:50})}
       else if(e.type==='spec'){specs[levelIdx].add(e.id);SFX.spec();const sk='spec_'+levelIdx+'_'+e.id,cnt=`SPECIMEN ${specs[levelIdx].size}/${SPECS[levelIdx].length}`;addBook(sk);
         if(seenNotes[sk])ftxt.push({x:e.x+6,y:e.y-6,s:cnt,t:60});else{markSeen(sk);note('',cnt+'. '+SPECS[levelIdx][e.id])}}
-    }else if(e.type==='check'&&!e.active&&p.x>e.x&&!(lvl.room&&p.x>=lvl.room.a*T)){e.active=true;checkpoint={level:levelIdx,x:e.cx};saveCampaign();SFX.check();note('check');puff(e.x+6,e.y+4,'#8ad85a',12,2);
+    }else if(e.type==='check'&&!e.active&&p.x>e.x&&(!lvl.corn||(p.x<e.x+72&&Math.abs(p.y+p.h-e.y-40)<48))&&!(lvl.room&&p.x>=lvl.room.a*T)){e.active=true;checkpoint={level:levelIdx,x:e.cx};saveCampaign();SFX.check();note('check');puff(e.x+6,e.y+4,'#8ad85a',12,2);
       if(lvl.defenseAt!=null&&e.cx>=lvl.defenseAt&&!lvl.ros){lvl.ros=true;noteQ.length=0;note('defense');flash=8;SFX.power();ftxt.push({x:p.x+5,y:p.y-10,s:'DEFENSE GENES ON!',t:90})}}
-    else if(e.type==='goal'&&(!lvl.corn||lvl.corn.escaped)&&p.onGround&&p.x+p.w/2>e.x+34&&p.x+p.w/2<e.x+50){state='clear';clearT=0;SFX.clear();playSong(null);score+=1000;saveCampaign('quiz')}
+    else if(e.type==='goal'&&(!lvl.corn||(lvl.corn.escaped&&Math.abs(p.y+p.h-e.y-84)<5))&&p.onGround&&p.x+p.w/2>e.x+34&&p.x+p.w/2<e.x+50){state='clear';clearT=0;SFX.clear();playSong(null);score+=1000;saveCampaign('quiz')}
   }
   ents=ents.filter(e=>!e.remove);
   updateParticles();
@@ -2055,7 +2066,7 @@ function updatePlay(){
   const R=lvl.room;let maxX=(R?R.a*T:lvl.w*T)-W,target=p.x+p.w/2-W*.42+p.dir*18;
   let minX=0;if(R&&p.x>=R.a*T){minX=maxX=R.a*T}if(lvl.bossStarted){minX=lvl.arena*T;target=minX}
   if(lvl.arena&&!lvl.bossStarted)target=Math.min(target,lvl.arena*T);
-  cam.x+=(clamp(target,minX,maxX)-cam.x)*.12;cam.x=clamp(cam.x,minX,maxX);
+  cam.x+=(clamp(target,minX,maxX)-cam.x)*.12;cam.x=clamp(cam.x,minX,maxX);if(lvl.corn){const cy=cornCameraTarget(p);cam.y+=(cy-cam.y)*.1}else cam.y=0;
   if(noteQ.length){noteQ[0].t++;if(noteQ[0].t>noteQ[0].duration)noteQ.shift()}
   if(shake>0)shake--;if(flash>0)flash--;
   if(lvl.theme==='moor'){if(lightning>0)lightning--;else if(rand()<.0025){lightning=14;setTimeout(()=>noise(1.2,.2,0,sfxG),200)}}
@@ -2075,9 +2086,9 @@ function drawBG(camx,theme){
 function drawTiles(){
   const x0=Math.floor(cam.x/T),x1=x0+W/T+1,ox=Math.floor(cam.x);
   const cel=lvl.theme==='cell';
-  if(THEMES[lvl.theme].flat)for(let tx=x0;tx<=x1;tx++)if(tileAt(tx,12)==='.'&&tileAt(tx,13)==='.'){const dx=tx*T-ox,gr=ctx.createLinearGradient(0,186,0,H);
+  if(THEMES[lvl.theme].flat&&!lvl.corn)for(let tx=x0;tx<=x1;tx++)if(tileAt(tx,12)==='.'&&tileAt(tx,13)==='.'){const dx=tx*T-ox,gr=ctx.createLinearGradient(0,186,0,H);
     gr.addColorStop(0,cel?'rgba(60,90,40,0.35)':'rgba(16,20,34,0.35)');gr.addColorStop(.25,cel?'rgba(40,64,26,0.85)':'rgba(10,12,24,0.9)');gr.addColorStop(1,cel?'rgba(20,34,12,1)':'rgba(4,6,14,1)');ctx.fillStyle=gr;ctx.fillRect(dx,186,16,H-186)}
-  for(let ty=0;ty<ROWS;ty++)for(let tx=x0;tx<=x1;tx++){
+  for(let ty=Math.max(0,Math.floor(cam.y/T));ty<Math.min(lvl.t.length,Math.ceil((cam.y+H)/T)+1);ty++)for(let tx=x0;tx<=x1;tx++){
     if(tx<0||tx>=lvl.w)continue;const c=lvl.t[ty][tx];if(c==='.')continue;
     let dx=tx*T-ox,dy=ty*T;const bk=lvl.bumps[tx+','+ty];if(bk)dy-=Math.round(Math.sin(bk/10*Math.PI)*5);
     const h=hash(tx*31+ty*7);
@@ -2099,7 +2110,8 @@ function drawTiles(){
         if(ty>0&&!SOLID.has(tileAt(tx,ty-1))){ctx.fillStyle='#8a5a34';ctx.fillRect(dx,dy,16,2);ctx.fillStyle='#6a4226';ctx.fillRect(dx,dy+2,16,1)}
         if(!SOLID.has(tileAt(tx,ty+1))&&ty<ROWS-1){ctx.fillStyle='#24140a';ctx.fillRect(dx,dy+14,16,2);if(h%3===0){ctx.fillStyle='#d8c098';ctx.fillRect(dx+(h%11),dy+16,1,4+(h%5))}}
         break}
-      case 'I':drawCornSwitch(dx,dy);break;
+      case 'I':case 'J':drawCornSwitch(dx,dy,c);break;
+      case 'V':case 'F':drawCornGate(dx,dy);break;
       case 'C':ctx.drawImage(TL.crate,dx,dy);break;
       case 'R':ctx.fillStyle='#173d35';ctx.fillRect(dx,dy,16,16);ctx.fillStyle='#efd179';ctx.fillRect(dx,dy,16,1);ctx.fillRect(dx,dy,1,16);ctx.drawImage(SPR.rgene,dx,dy);break;
       case '?':case 'P':case 'L':case 'Q':ctx.drawImage(TL.petri[Math.floor(frame/10)%4],dx,dy);if(c!=='?'){ctx.fillStyle=c==='L'?'#f2a6cd':c==='Q'?'#7bdde8':'#eef4ff';ctx.fillRect(dx+6,dy,4,2)}break;
@@ -2163,6 +2175,7 @@ function drawRoom(){const R=lvl.room;if(!R)return;const rx=R.a*T-Math.floor(cam.
     for(let y=32;y<32+50+h%60;y++){if(y%9===0)x+=((h>>(y%5))&1)?1:-1;ctx.fillRect(x,y,2,1);if(y%17===5){ctx.fillRect(x-3,y+1,3,1);ctx.fillRect(x+2,y+3,3,1)}}
     ctx.fillStyle='rgba(240,250,255,0.35)';for(let k=0;k<6;k++){const hh=hash(i*7+k);ctx.fillRect(x0-6+hh%14,40+hh%70,1,1)}}}
 function drawDecor(){
+  if(lvl.corn){drawCornDecor();return}
   const x0=Math.floor(cam.x/T),ox=Math.floor(cam.x);
   for(let tx=x0;tx<=x0+W/T+1;tx++){
     if(lvl.room&&tx>=lvl.room.a)continue;
@@ -2428,7 +2441,7 @@ function drawHR(){const h=lvl.hr,fx=Math.round(h.x-cam.x);if(fx<-12)return;
 function drawWorld(){
   drawBG(cam.x,lvl.theme);drawRoom();
   ctx.save();if(shake>0)ctx.translate(Math.round((rand()-.5)*shake*.6),Math.round((rand()-.5)*shake*.6));
-  drawDecor();
+  ctx.translate(0,-Math.floor(cam.y));drawDecor();
   for(const e of ents)if(e.type==='goal'||e.type==='check')drawEnt(e);
   for(const e of ents)if(e.type==='nema')drawEnt(e);
   if(lvl.corn)drawCornWaterTint();
@@ -2488,7 +2501,7 @@ function drawIntro(){
   drawText(ctx,stageLabel(),W/2,46,'#8ad85a',2,'#1e3a14','center');
   drawText(ctx,th.name,W/2,70,'#fff6c8',2,'#3a2a10','center');
   ctx.drawImage(SPR.player[tier][Math.floor(frame/40)%2].r,W/2-30,98);drawText(ctx,'×  '+lives,W/2-8,106,'#fff',1,null);
-  if(introFull)wrap(['YOUR LAB BUILT A TIME MACHINE! TRAVEL BACK TO IRELAND IN 1845 TO MEET THE PATHOGEN THAT LAUNCHED PLANT PATHOLOGY.','BACK IN THE PRESENT! WARM RAIN HAS BEEN SPLASHING SPORES ALL OVER THE TOMATOES. MAKE IT TO THE PLANT LAB!','SOMEONE OVERWATERED THE GREENHOUSE! WATER MOLDS LOVE SOGGY SOIL, AND NEMATODES LURK IN THE POTS.','COOL, FOGGY NIGHTS... PERFECT WEATHER FOR THE MOST INFAMOUS PATHOGEN OF ALL.','YOU BROUGHT A BLIGHTED LEAF BACK TO THE PLANT LAB. TIME TO LOOK CLOSER... MUCH CLOSER. JUMP INTO THE MICROSCOPE!','THE TISSUE CULTURE LAB GROWS VIRUS-FREE PLANTLETS. KEEP THE VIRUSES, AND THE APHIDS THAT CARRY THEM, OUT OF THE CLEAN ROOM!','THE POTATO FIELD LOOKS HEALTHY... BUT IS IT? RUN PCR ON THE LEAF SAMPLES TO CATCH A PATHOGEN BEFORE SYMPTOMS APPEAR!','SHRINK ONTO A CORN LEAF! PADDLE THROUGH THE WATER ON A CORN LEAF. SWITCH OFF THE WATER, THEN OUTSWIM THE DRYING FRONT!'][levelIdx],48).forEach((l,i)=>drawText(ctx,l,W/2,140+i*11,'#d8d0c0',1,null,'center'));
+  if(introFull)wrap(['YOUR LAB BUILT A TIME MACHINE! TRAVEL BACK TO IRELAND IN 1845 TO MEET THE PATHOGEN THAT LAUNCHED PLANT PATHOLOGY.','BACK IN THE PRESENT! WARM RAIN HAS BEEN SPLASHING SPORES ALL OVER THE TOMATOES. MAKE IT TO THE PLANT LAB!','SOMEONE OVERWATERED THE GREENHOUSE! WATER MOLDS LOVE SOGGY SOIL, AND NEMATODES LURK IN THE POTS.','COOL, FOGGY NIGHTS... PERFECT WEATHER FOR THE MOST INFAMOUS PATHOGEN OF ALL.','YOU BROUGHT A BLIGHTED LEAF BACK TO THE PLANT LAB. TIME TO LOOK CLOSER... MUCH CLOSER. JUMP INTO THE MICROSCOPE!','THE TISSUE CULTURE LAB GROWS VIRUS-FREE PLANTLETS. KEEP THE VIRUSES, AND THE APHIDS THAT CARRY THEM, OUT OF THE CLEAN ROOM!','THE POTATO FIELD LOOKS HEALTHY... BUT IS IT? RUN PCR ON THE LEAF SAMPLES TO CATCH A PATHOGEN BEFORE SYMPTOMS APPEAR!','DIVE INTO A CORN LEAF POOL! RIDE THE CURRENTS, REDIRECT THE FLOW, THEN SWITCH OFF IRRIGATION AND RACE TO DRY LAND.'][levelIdx],48).forEach((l,i)=>drawText(ctx,l,W/2,140+i*11,'#d8d0c0',1,null,'center'));
   if(levelIdx===0&&introFull)drawText(ctx,TOUCH?'A: JUMP  B: SPRAY  HOLD ARROW: RUN  BLUE ?: WEATHER!':'ARROWS: MOVE  Z: JUMP  X: RUN/SPRAY  BLUE ? BLOCKS: WEATHER!',W/2,196,'#8a8aa8',1,null,'center');
 }
 /* pause screen: a controls guide (keyboard or touch) plus the notebook button */
@@ -2751,7 +2764,7 @@ let puddle=null;
 function startPuddle(){
   puddle={phase:'walk',t:0,paused:false,save:player};
   player={x:28,y:140,w:10,h:22,vx:0,vy:0,dir:1,onGround:true,coyote:0,buf:0,inv:0,anim:0,skid:false,landV:0};
-  cam.x=0;parts=[];noteQ=[];ftxt=[];state='puddle';playSong('field');
+  cam.x=0;cam.y=0;parts=[];noteQ=[];ftxt=[];state='puddle';playSong('field');
 }
 function updatePuddle(){
   const s=puddle,p=player;
@@ -2809,145 +2822,191 @@ function drawPuddle(){
   if(s.paused){ctx.fillStyle='rgba(14,10,24,.65)';ctx.fillRect(0,0,W,H);drawText(ctx,'PAUSED',W/2,96,'#fff',3,'#1a1020','center')}
 }
 
-/* CORN: water films are magnified and drying is time-compressed for play. */
-const CORN_POOLS=[{a:6,b:84,y:0},{a:85,b:114,y:0}];
-const CORN_FLOWS=[{a:43,b:75,top:138,bottom:192,x:.4,y:0},{a:95,b:113,top:44,bottom:192,x:.35,y:0}];
+/* CORN STORM: magnified water films and an accelerated drying sequence are gameplay metaphors. */
+const CORN_POOLS=[{a:6,b:186,y:0}];
+const CORN_FLOWS=[
+  {a:34,b:54,top:34*T,bottom:42*T,x:.9,y:0},
+  {a:49,b:58,top:16*T,bottom:40*T,x:0,y:-1.5},
+  {a:60,b:90,top:15*T,bottom:26*T,x:.55,y:0},
+  {a:61,b:92,top:35*T,bottom:42*T,x:.85,y:0},
+  {a:122,b:127,top:8*T,bottom:40*T,x:0,y:-1.6,gate:true},
+  {a:124,b:140,top:8*T,bottom:15*T,x:.65,y:0,gate:true},
+  {a:155,b:185,top:5*T,bottom:21*T,x:.35,y:0}
+];
 function cornFlowAt(x,y){
   const c=lvl.corn;if(!c||c.escaped)return {x:0,y:0};
-  return CORN_FLOWS.find(f=>x>=f.a*T&&x<(f.b+1)*T&&y>f.top&&y<f.bottom)||{x:0,y:0};
+  return CORN_FLOWS.find(f=>(!f.gate||c.flowOn)&&x>=f.a*T&&x<(f.b+1)*T&&y>f.top&&y<f.bottom)||{x:0,y:0};
 }
-function cornDryFront(){return 93*T+lvl.corn.escapeT*.72}
+function cornDryFront(){return 150*T+lvl.corn.escapeT*[.5,.65,.8][diffI]}
 function cornPoolAt(x){
   if(!lvl||!lvl.corn)return null;const c=lvl.corn;
-  const z=CORN_POOLS.find(z=>x>=z.a*T&&x<(z.b+1)*T);if(!z)return null;
-  // The refuge remains wet for a no-life-lost retry. Elsewhere the front recedes behind you.
-  if(x>=85*T&&x<95*T&&!c.escaped)return {...z,y:0};
-  if(c.escaped||(x<85*T&&c.dry>=1))return null;
-  if(c.running&&x>=95*T&&x<cornDryFront())return null;
-  return {...z,y:z.y+(194-z.y)*(x<85*T?c.dry:0)};
+  const z=CORN_POOLS.find(z=>x>=z.a*T&&x<(z.b+1)*T);if(!z||c.escaped)return null;
+  // The start pocket stays wet so the finale can be retried without losing a life.
+  if(c.running&&x>=154*T&&x<cornDryFront())return null;
+  return {a:z.a,b:z.b,y:x<142*T?c.dry*lvl.t.length*T:0};
 }
 function cornSwim(p){
   const z=cornPoolAt(p.x+p.w/2),wet=!!z&&p.y+p.h/2>z.y;
   p.swimming=wet;if(!wet){p.strokeCD=0;return false}
   if(keys.down)lvl.corn.dived=true;
-  p.swimAnim=(p.swimAnim||0)+(p.strokeAnim>0||p.dashT>0?.22:.10);
+  p.swimAnim=(p.swimAnim||0)+(p.strokeAnim>0||p.dashT>0?.22:.1);
   const d=(keys.right?1:0)-(keys.left?1:0);if(d)p.dir=d;
   if(pressed.act&&!(p.dashCD>0)){lvl.corn.dashed=true;p.dashT=14;p.dashCD=70;p.inv=Math.max(p.inv,26);SFX.splash();puff(p.x+5,p.y+10,'#d1faff',9,1.5)}
   const flow=cornFlowAt(p.x+p.w/2,p.y+p.h/2);
   if(p.dashT>0)p.vx=p.dir*3.8;else p.vx+=(d*1.65+flow.x-p.vx)*.075;
-  if(p.strokeCD>0)p.strokeCD--;
-  if(p.strokeAnim>0)p.strokeAnim--;
-  // Discrete strokes give lift and momentum; holding repeats gently for accessibility.
+  if(p.strokeCD>0)p.strokeCD--;if(p.strokeAnim>0)p.strokeAnim--;
   if((pressed.jump||(keys.jump&&!p.strokeCD))&&!keys.down){
-    lvl.corn.strokes++;p.vy=p.y<40?-1.3:-2.5;p.strokeCD=19;p.strokeAnim=14;
+    lvl.corn.strokes++;p.vy=p.y<42?-1.3:-2.5;p.strokeCD=19;p.strokeAnim=14;
     if(p.y+p.h/2<z.y+6)p.vy=-4.8;
     if(frame%3===0)puff(p.x+5,p.y+p.h,'#c8f7ff',3,.45);
   }
-  p.vy=Math.min(keys.down?2.2:1.25,p.vy+(keys.down?.19:.11)+flow.y*.1);
+  p.vy=clamp(p.vy+(keys.down?.2:.11)+flow.y*(keys.down?.035:.18),-3.2,keys.down?2.3:1.5);
   p.skid=false;p.coyote=0;p.buf=0;p.onGround=false;p.anim+=.1;
   if(frame%(p.dashT>0?3:12)===0)parts.push({x:p.x+5-p.dir*5,y:p.y+7,vx:-p.dir*.3,vy:-.7,g:0,life:28,col:'#d6faff',sz:1});
   return true;
 }
+function openCornGates(){
+  const c=lvl.corn;if(!c)return;
+  for(const row of lvl.t)for(let x=0;x<row.length;x++)if((row[x]==='V'&&c.flowOn)||(row[x]==='F'&&c.off))row[x]='.';
+}
+function startCornFlow(){
+  const c=lvl.corn;if(!c||c.flowOn)return;
+  c.flowOn=true;openCornGates();score+=300;arp([330,440,587,784],.08,'triangle',.13);
+  puff(108*T+8,35*T,'#c7ffff',18,2);
+  ftxt.push({x:player.x+5,y:player.y-12,s:'FLOW REDIRECTED!',t:85});
+}
 function stopCornWater(){
   const c=lvl.corn;if(!c||c.off)return;
-  c.off=true;c.seen=3;SFX.power();score+=500;
-  note('corndry');
+  c.off=true;c.seen=3;openCornGates();SFX.power();score+=500;note('corndry');
+}
+function cornCameraTarget(p){
+  if(lvl.corn.escaped){const x=p.x/T;return x<196?96:x<204?64:x<213?32:0}
+  return clamp(p.y+p.h*.5-H*.45,0,lvl.t.length*T-H);
 }
 function cornRescue(){
-  const c=lvl.corn;c.running=false;c.escapeT=0;c.retries++;
-  player.x=89*T;player.y=108;player.vx=0;player.vy=0;player.dashCD=0;player.dashT=0;player.inv=90;player.strokeCD=0;
-  cam.x=player.x-W*.4;
-  ftxt.push({x:player.x+5,y:86,s:'TRY AGAIN!',t:140});SFX.splash();
+  const c=lvl.corn,land=c.escaped;c.running=false;c.escapeT=0;c.retries++;c.dry=land?1:0;
+  player.x=(land?186:147)*T;player.y=(land?18:13)*T-player.h;player.vx=0;player.vy=0;player.dir=1;
+  player.dashCD=0;player.dashT=0;player.inv=90;player.strokeCD=0;
+  cam.x=clamp(player.x-W*.4,0,lvl.w*T-W);cam.y=cornCameraTarget(player);
+  ftxt.push({x:player.x+5,y:player.y-12,s:'TRY AGAIN!',t:100});SFX.splash();
 }
 function updateCorn(){
   const c=lvl.corn,x=player.x/T;
   if(player.dashCD>0)player.dashCD--;if(player.dashT>0)player.dashT--;
-  if(x>6)note('cornswim');
-  c.seen=Math.max(c.seen,x>80?3:x>42?2:x>18?1:0);
-  if(!c.secret&&x>29&&x<36&&player.y>140){c.secret=true;score+=300;SFX.spec()}
+  if(x>6)note('cornswim');c.seen=Math.max(c.seen,x>70?3:x>30?2:x>18?1:0);
+  if(!c.secret&&x>35&&x<48&&player.y>19*T&&player.y<27*T){c.secret=true;score+=300;SFX.spec()}
   if(c.off&&!c.escaped){
-    if(x>=95&&!c.running){c.running=true;c.escapeT=0;markSeen('corntriangle');addBook('corntriangle')}
-    if(c.running){c.escapeT++;c.dry=Math.min(1,c.dry+1/420);
-      if(x>=114.5){c.escaped=true;c.running=false;c.dry=1;score+=500;SFX.check()}
-      else if(player.x+player.w<cornDryFront())cornRescue();
+    if(x>=155&&!c.running){c.running=true;c.escapeT=0;markSeen('corntriangle');addBook('corntriangle')}
+    if(c.running){
+      c.escapeT++;c.dry=Math.min(1,c.dry+1/900);
+      if(x>=185){c.escaped=true;c.running=false;c.dry=1;lvl.wallL=185*T;score+=500;SFX.check()}
+      else if(player.x+player.w<cornDryFront()){cornRescue();return}
     }
   }
+  if(c.escaped&&player.y>400){cornRescue();return}
   if(player.y<18){player.y=18;player.vy=Math.max(0,player.vy)}
-  if(x>114&&!c.off){player.x=114*T;player.vx=Math.min(0,player.vx);if(frame%100===0)ftxt.push({x:player.x,y:player.y-12,s:'WATER SWITCH IS BEHIND YOU',t:80})}
+}
+function updateCornBacterium(e){
+  const c=lvl.corn,wet=cornPoolAt(e.homeX+e.w/2);e.enemy=!!wet&&e.baseY+e.h>wet.y;
+  if(!e.enemy){e.vx=0;return}
+  e.y=e.baseY+Math.round(Math.sin(e.t*.045)*2);
+  if(e.motion==='dart'){
+    if(e.st==='rest'){
+      e.vx=0;if(e.cd>0)e.cd--;
+      if(!e.cd&&Math.abs(player.x-e.x)<130&&Math.abs(player.y-e.y)<42){e.st='warn';e.cd=40;e.dir=player.x<e.x?-1:1}
+    }else if(e.st==='warn'){e.vx=0;if(--e.cd<=0){e.st='charge';e.cd=34}}
+    else{e.vx=e.dir*2.15*DIFF().spd;const wall=moveX(e);if(--e.cd<=0||wall||Math.abs(e.x-e.homeX)>82){e.st='rest';e.cd=115;e.vx=0}}
+  }else{
+    const phase=(e.t+Math.floor(e.homeX))%150;
+    if(Math.abs(e.x-e.homeX)>38)e.dir=e.x>e.homeX?-1:1;
+    e.vx=phase<55?0:e.dir*.48*DIFF().spd;if(moveX(e))e.dir*=-1;
+  }
 }
 function drawCornBG(cx){
-  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#102e38');gr.addColorStop(.55,'#234b48');gr.addColorStop(1,'#385d46');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
-  // Distant parallel leaf veins: slow parallax, deliberately subdued behind the action.
-  for(let k=-2;k<10;k++){
-    const x=k*72-Math.floor(cx*.16)%72;
-    ctx.fillStyle='#294d45';ctx.fillRect(x,0,8,H);ctx.fillStyle='#36594b';ctx.fillRect(x+2,0,1,H);
+  const c=lvl.corn,depth=Math.min(1,cam.y/450),sky=ctx.createLinearGradient(0,0,0,H);
+  if(c.escaped){sky.addColorStop(0,'#88bec9');sky.addColorStop(1,'#dfebbb')}
+  else{sky.addColorStop(0,depth>.5?'#112f3c':'#205362');sky.addColorStop(1,depth>.5?'#234b48':'#407b6a')}
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  if(c.escaped){
+    for(let k=-1;k<8;k++){const x=k*105-Math.floor(cx*.16)%105;ctx.fillStyle='#7aa16b';ctx.fillRect(x,70,3,170);for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(x+1,120+j*26);ctx.quadraticCurveTo(x+(j%2?-45:55),85+j*26,x+(j%2?-62:71),108+j*26);ctx.quadraticCurveTo(x+(j%2?-20:24),110+j*26,x+1,135+j*26);ctx.fill()}}
+    return;
   }
-  // Long, irregular epidermal cell outlines follow the leaf blade, not a rectangular grid.
-  for(let row=0;row<4;row++)for(let k=-1;k<8;k++){
-    const x=k*70+(row%2)*35-Math.floor(cx*.34)%70,y=26+row*44;
-    ctx.strokeStyle='#3b6154';ctx.lineWidth=1;ctx.beginPath();
-    ctx.moveTo(x,y+8);ctx.lineTo(x+12,y+3);ctx.lineTo(x+46,y+5);ctx.lineTo(x+62,y+13);
-    ctx.lineTo(x+59,y+30);ctx.lineTo(x+42,y+36);ctx.lineTo(x+10,y+33);ctx.lineTo(x+3,y+24);ctx.closePath();ctx.stroke();
-    if((k+row)%4===0){
-      // Paired guard-cell silhouettes around a dark stomatal pore.
-      ell(ctx,x+27,y+19,3,7,'#527460');ell(ctx,x+35,y+19,3,7,'#527460');
-      ell(ctx,x+31,y+19,2,5,'#162f32');
-    }
+  // Long parallel veins, translucent cell boundaries, and occasional paired guard cells.
+  for(let k=-2;k<10;k++){const x=k*86-Math.floor(cx*.16)%86;ctx.fillStyle='#365d50';ctx.fillRect(x,0,9,H);ctx.fillStyle='#4b7962';ctx.fillRect(x+2,0,2,H)}
+  for(let row=-1;row<6;row++)for(let k=-1;k<8;k++){
+    const x=k*78+(row%2)*37-Math.floor(cx*.28)%78,y=row*57-Math.floor(cam.y*.3)%57;
+    ctx.strokeStyle='#497267';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x+12,y+3);ctx.lineTo(x+52,y+5);ctx.lineTo(x+70,y+16);ctx.lineTo(x+62,y+42);ctx.lineTo(x+15,y+45);ctx.closePath();ctx.stroke();
+    if((k+row)%5===0){ell(ctx,x+29,y+24,4,9,'#5c8270');ell(ctx,x+39,y+24,4,9,'#5c8270');ell(ctx,x+34,y+24,2,7,'#193c3e')}
   }
-  // Gentle light shafts and drifting specks stay behind all interactive sprites.
-  if(!lvl.corn.escaped){
-    for(let k=0;k<4;k++){
-      const x=k*126-Math.floor(cx*.09)%126+Math.round(Math.sin(frame*.008+k)*9);
-      ctx.fillStyle='rgba(155,213,196,.045)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+13,0);ctx.lineTo(x+80,192);ctx.lineTo(x+42,192);ctx.fill();
-    }
-    for(let k=0;k<25;k++){
-      const x=((k*67-Math.floor(cx*(k%2?.48:.22))+Math.floor(frame*.08))%440+440)%440-20;
-      const y=22+((k*43-Math.floor(frame*(k%3+1)*.12))%164+164)%164;
-      if(cornPoolAt(x+cx)){ctx.fillStyle=k%3?'#527b72':'#72958a';ctx.fillRect(x,y,1,1)}
-    }
+  for(let k=0;k<4;k++){const x=k*140-Math.floor(cx*.08)%140+Math.round(Math.sin(frame*.008+k)*8);ctx.fillStyle='rgba(183,239,206,.06)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+16,0);ctx.lineTo(x+90,H);ctx.lineTo(x+48,H);ctx.fill()}
+  for(let k=0;k<32;k++){const x=((k*67-cx*.34+frame*.06)%440+440)%440-20,y=((k*43-cam.y*.4-frame*.14)%244+244)%244;ctx.fillStyle=k%3?'#709b89':'#a2caba';ctx.fillRect(Math.round(x),Math.round(y),1,k%4?1:2)}
+  // Existing lesions persist when the environment changes; drying is not a cure.
+  for(const tx of [56,90,126,165,191,215]){const x=tx*T-cx,yy=112+Math.round(Math.sin(tx)*32);if(x<-120||x>W)continue;for(let j=0;j<90;j++){const y=yy+Math.round(Math.sin(j*.17)*2);ctx.fillStyle='#95854e';ctx.fillRect(x+j,y,1,9);ctx.fillStyle='#705535';ctx.fillRect(x+j,y+3,1,3)}}
+}
+function drawCornDecor(){
+  const ox=Math.floor(cam.x),y0=Math.max(0,Math.floor(cam.y/T)-3),y1=Math.min(lvl.t.length,Math.ceil((cam.y+H)/T)+1);
+  for(let tx=Math.floor(cam.x/T);tx<Math.ceil((cam.x+W)/T);tx++)for(let ty=y0;ty<y1;ty++)if(tileAt(tx,ty)==='S'&&tileAt(tx,ty-1)==='.'){
+    const h=hash(tx*79+ty*13);if(h%7)continue;const x=tx*T-ox+7,y=ty*T;
+    ctx.strokeStyle='#81ae73';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+6,y-16,x-4,y-29);ctx.stroke();ctx.fillStyle='#c8dfa0';ctx.fillRect(x-5,y-31,3,3);
   }
-  // Lesions remain visible after drying: this change does not heal damaged tissue.
-  for(const tx of [59,78,105,118,149,163]){
-    const x=tx*T-cx;if(x<-150||x>W+80)continue;
-    for(let j=0;j<72;j++){const y=128+Math.round(Math.sin(j*.2)*2);ctx.fillStyle='#998c4d';ctx.fillRect(x+j,y,1,8);ctx.fillStyle='#745a3c';ctx.fillRect(x+j,y+2,1,4)}
-  }
-  // Sparse wax flakes and leaf hairs form a closer layer without resembling collectibles.
-  for(let k=0;k<8;k++){
-    const x=((k*91-Math.floor(cx*.62))%640+640)%640-80;
-    ctx.strokeStyle='#557658';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,192);ctx.lineTo(x+4,175);ctx.lineTo(x+9,168);ctx.stroke();
-    ctx.fillStyle='#45664e';ctx.fillRect(x+19,184,6,2);ctx.fillRect(x+21,182,3,2);
-  }
+  // A small conduit links the flow valve to the lift, providing a visual objective.
+  const c=lvl.corn;ctx.strokeStyle='#274649';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(108*T+8-ox,35*T+16);ctx.lineTo(108*T+8-ox,39*T);ctx.lineTo(123*T-ox,39*T);ctx.lineTo(123*T-ox,24*T);ctx.stroke();
+  ctx.strokeStyle=c.flowOn?'#99e0d7':'#718b80';ctx.lineWidth=2;ctx.stroke();
 }
 function drawCornWaterTint(){
-  const ox=Math.floor(cam.x);
-  for(let sx=0;sx<W;sx+=2){const wx=sx+ox,z=cornPoolAt(wx);
-    if(z){ctx.fillStyle='rgba(40,128,186,.24)';ctx.fillRect(sx,Math.round(z.y),2,192-z.y)}
-    else if(lvl.corn.off&&wx>6*T){ctx.fillStyle='rgba(201,181,77,.22)';ctx.fillRect(sx,0,2,192)}
-  }
+  const ox=Math.floor(cam.x),top=Math.floor(cam.y);
+  for(let sx=0;sx<W;sx+=4){const z=cornPoolAt(sx+ox),y=z?Math.max(top,z.y):top;ctx.fillStyle=z?'rgba(35,131,177,.18)':'rgba(211,192,103,.07)';ctx.fillRect(sx,y,4,Math.max(0,top+H-y))}
 }
 function drawCornWater(){
   const ox=Math.floor(cam.x),c=lvl.corn;
-  // Continuous deep water, clipped per column so the drying front is visible and exact.
-  for(let sx=0;sx<W;sx+=2){const wx=sx+ox,z=cornPoolAt(wx);if(!z)continue;const y=Math.round(z.y+Math.sin(wx*.045+frame*.035)*1.2);
-    ctx.fillStyle='#92d8e8';ctx.fillRect(sx,y,2,1);
+  // Old lesions stay attached to the exposed leaf ridges after the water recedes.
+  if(c.escaped)for(const [a,b,ty]of [[187,190,18],[198,200,16],[206,208,14],[215,219,12]]){
+    for(let wx=a*T;wx<b*T;wx++){const x=wx-ox,y=ty*T+2+Math.round(Math.sin(wx*.16));ctx.fillStyle='#baac58';ctx.fillRect(x,y,1,5);ctx.fillStyle='#795234';ctx.fillRect(x,y+2,1,2)}
   }
-  for(const f of CORN_FLOWS){if(c.escaped)break;const x=f.a*T-ox,w=(f.b-f.a+1)*T;if(x>W||x+w<0)continue;
-    for(let k=0;k<20;k++){const px=x+(k*37+frame*.9)%w,py=f.top+8+(k*13)%Math.max(1,f.bottom-f.top-14);if(cornPoolAt(px+ox)){ctx.fillStyle='rgba(160,229,245,.55)';ctx.fillRect(px,py,5,1);ctx.fillRect(px+4,py-1,1,3)}}
+  for(let sx=0;sx<W;sx+=3){const wx=sx+ox,z=cornPoolAt(wx);if(!z)continue;const y=Math.round(z.y+Math.sin(wx*.045+frame*.035)*1.2);ctx.fillStyle='#a2e3ea';ctx.fillRect(sx,y,3,1)}
+  for(const f of CORN_FLOWS){
+    if(c.escaped||f.gate&&!c.flowOn)continue;
+    const x=f.a*T-ox,w=(f.b-f.a+1)*T,h=f.bottom-f.top;if(x>W||x+w<0||f.top>cam.y+H||f.bottom<cam.y)continue;
+    for(let k=0;k<36;k++){
+      const px=Math.round(x+((k*37+frame*f.x*1.5)%w+w)%w),py=Math.round(f.top+((k*53+frame*f.y*1.4)%h+h)%h);
+      if(!cornPoolAt(px+ox)||solidAt(Math.floor((px+ox)/T),Math.floor(py/T)))continue;
+      ctx.fillStyle='rgba(175,242,245,.56)';
+      if(f.y<0){ctx.fillRect(px,py,1,6);ctx.fillRect(px-1,py+1,3,1)}else{ctx.fillRect(px,py,6,1);ctx.fillRect(px+4,py-1,1,3)}
+    }
   }
-  // An opaque foreground leaf fold conceals the grotto until the player dives into it.
-  if(!c.secret){const x=26*T-ox;ctx.fillStyle='#315b41';ctx.fillRect(x,145,11*T,47);ctx.strokeStyle='#527c4d';ctx.lineWidth=1;for(let k=0;k<7;k++){ctx.beginPath();ctx.moveTo(x+k*25,192);ctx.lineTo(x+k*25+18,150);ctx.stroke()}ctx.fillStyle='#80a65d';ctx.fillRect(x,145,11*T,2)}
-  // Subtle bubbles mark the secret opening; reveal the chamber title only on discovery.
-  if(!c.escaped){const x=30*T-ox;if(x>-10&&x<W){ctx.fillStyle='#e4f9d0';ctx.fillRect(x,132-(frame%55),1,2);ctx.fillRect(x+7,130-((frame+20)%60),1,1)}}
-  if(c.running){const x=cornDryFront()-ox;ctx.fillStyle='rgba(242,230,170,.3)';ctx.fillRect(x-9,32,9,160);ctx.fillStyle='#f4e6ad';for(let y=36;y<192;y+=8)ctx.fillRect(x+Math.sin(y+frame*.1)*2,y,2,4)}
+  if(!c.secret){const x=35*T-ox,y=19*T;ctx.fillStyle='#355f43';ctx.fillRect(x,y,12*T,8*T);ctx.fillStyle='#6f9b60';ctx.fillRect(x,y,12*T,2);ctx.strokeStyle='#4f7e51';ctx.lineWidth=1;for(let k=0;k<9;k++){ctx.beginPath();ctx.moveTo(x+k*24,y+8*T);ctx.lineTo(x+k*24+35,y+2);ctx.stroke()}}
+  if(!c.secret&&!c.escaped){const x=48*T-ox;for(let k=0;k<4;k++){const y=26*T-(frame*.6+k*20)%100;ctx.fillStyle='#c9f4db';ctx.fillRect(x+k%2*6,y,2,2)}}
+  if(c.running){const x=cornDryFront()-ox;ctx.fillStyle='rgba(242,230,170,.18)';ctx.fillRect(x-8,cam.y,8,H);ctx.fillStyle='#f4e6ad';for(let y=Math.floor(cam.y/8)*8;y<cam.y+H;y+=8)ctx.fillRect(x+Math.sin(y+frame*.05)*2,y,2,4)}
 }
-function drawCornSwitch(x,y){
-  const on=lvl.corn.off;
-  ctx.fillStyle='#183d43';ctx.fillRect(x-2,y-2,20,20);ctx.fillStyle=on?'#b6dc79':'#70c5df';ctx.fillRect(x,y,16,16);
-  ctx.fillStyle='#ecf9ee';ctx.fillRect(x+2,y+2,12,2);ctx.fillStyle='#254c50';ctx.fillRect(x+6,y+5,4,8);ctx.fillStyle=on?'#83b34f':'#f9df76';ctx.fillRect(x+3,y+(on?9:5),10,3);
-  drawText(ctx,on?'SWIM RIGHT >':'STOP WATER',x+8,y-16,on?'#c5f098':'#fff3b5',1,'#153c38','center');
-  if(!on){drawText(ctx,'^',x+8,y+23,'#fff3b5',1,null,'center')}
+function drawCornSwitch(x,y,kind){
+  const on=kind==='J'?lvl.corn.flowOn:lvl.corn.off;
+  ctx.fillStyle='#173a40';ctx.fillRect(x-2,y-2,20,20);ctx.fillStyle=on?'#b5dc7c':'#71c9dc';ctx.fillRect(x,y,16,16);ctx.fillStyle='#e7fff1';ctx.fillRect(x+2,y+2,12,2);
+  ctx.fillStyle='#28535a';ctx.fillRect(x+6,y+5,4,8);ctx.fillStyle=on?'#608949':'#ffe29a';ctx.fillRect(x+3,y+(on?9:5),10,3);
+  drawText(ctx,kind==='J'?'FLOW':'WATER',x+8,y-13,on?'#c8ecad':'#fff3b5',1,'#163b3c','center');
+  if(!on)drawText(ctx,'^',x+8,y+21,'#fff3b5',1,null,'center');
 }
-// Stylized cutaway: nucleoid loop and cytoplasmic dots are illustrative, not visible unaided.
+function drawCornGate(x,y){ctx.fillStyle='#183f48';ctx.fillRect(x,y,16,16);ctx.fillStyle='#779c9e';ctx.fillRect(x+1,y,3,16);ctx.fillRect(x+12,y,3,16);ctx.fillStyle='#bee0ca';ctx.fillRect(x,y+6,16,3)}
+function drawCornBacterium(x,y,e){
+  const sprite=TL.bacteria[Math.floor(e.t/7)%4][e.dir>0?'l':'r'];
+  ctx.globalAlpha=e.enemy?1:.55;ctx.drawImage(sprite,x-5,y-6);ctx.globalAlpha=1;
+  if(e.enemy&&e.st==='warn'){const sx=x+(e.dir>0?27:-10);ctx.fillStyle='#ffe4a1';for(let k=0;k<3;k++)ctx.fillRect(sx+e.dir*k,Math.round(y+5)+k-1,1,3-k);ctx.fillRect(sx-e.dir*3,y+4,1,3)}
+}
+function drawCornHUD(){
+  const c=lvl.corn,learned=c.strokes>=4&&c.dived;
+  ctx.fillStyle='rgba(12,33,33,.9)';ctx.fillRect(0,202,W,learned&&!c.off?11:22);
+  const pts=[[11,219],[20,205],[29,219]];ctx.strokeStyle='#b5d88d';ctx.lineWidth=1;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
+  pts.forEach(([x,y],i)=>{ctx.fillStyle=c.seen>i&&!(i===2&&c.off)?'#d9ed8c':'#547372';ctx.fillRect(x-1,y-1,3,3)});
+  drawText(ctx,'HOST',40,205,c.seen>=1?'#dce9bc':'#719082',1,null);drawText(ctx,'+ PATHOGEN',70,205,c.seen>=2?'#dce9bc':'#719082',1,null);drawText(ctx,'+ ENVIRONMENT',136,205,c.seen>=3&&!c.off?'#dce9bc':'#719082',1,null);
+  drawText(ctx,TOUCH?'B':'X',347,205,'#edc2f2',1,null);ctx.fillStyle='#172f37';ctx.fillRect(357,204,37,7);ctx.fillStyle=player.dashCD>0?'#69aebd':'#bbf6dc';ctx.fillRect(358,205,Math.round(35*(1-Math.min(70,player.dashCD||0)/70)),5);
+  const hint=c.escaped?'LEAF DRY: OLD LESIONS REMAIN':c.running?'WATER RECEDING - KEEP SWIMMING!':c.off?'':learned?'':player.swimming?(TOUCH?'TAP A: PADDLE   DOWN: DIVE':'TAP JUMP: PADDLE   DOWN: DIVE'):'';
+  drawText(ctx,hint,40,215,c.off?'#bcf290':'#a3e4f1',1,null);
+}
+function drawCornGoal(x,y){
+  ell(ctx,x+42,y+48,30,36,'#163c43');ell(ctx,x+42,y+48,27,33,'#b5dbe0');ell(ctx,x+42,y+45,22,27,'#39747c');
+  ctx.fillStyle='#ecf9e7';ctx.fillRect(x+26,y+22,12,2);ctx.fillStyle='#253f40';ctx.fillRect(x+33,y+62,18,22);ctx.fillStyle='#c9f48c';ctx.fillRect(x+36,y+65,12,19);
+  ctx.fillStyle='#597778';ctx.fillRect(x+14,y+80,56,4);drawText(ctx,'SAMPLE CAPSULE',x+42,y+4,'#ebf4cf',1,'#173b32','center');
+}
+
 function cornBacteriumSprite(fr){return mk(34,26,({R,P,E})=>{
   const dark='#431c50',rim='#c84186',body='#f18bc5',light='#ffd9ee';
   // One polar flagellum; short, distinct pili instead of fins or an eye.
@@ -2964,31 +3023,6 @@ function cornBacteriumSprite(fr){return mk(34,26,({R,P,E})=>{
   R(13,10,4,1,'#85407d');P(12,11,'#85407d');P(12,12,'#85407d');R(13,13,4,1,'#85407d');P(17,11,'#85407d');P(17,12,'#85407d');
   P(8,14,'#a3428a');P(10,16,'#a3428a');P(20,10,'#a3428a');P(20,13,'#a3428a');
 },null)}
-function drawCornBacterium(x,y,e){
-  const sprite=TL.bacteria[Math.floor(e.t/7)%4][e.dir>0?'l':'r'];
-  ctx.globalAlpha=e.enemy?1:.6;ctx.drawImage(sprite,x-5,y-6);ctx.globalAlpha=1;
-}
-function drawCornHUD(){
-  const c=lvl.corn,learned=c.strokes>=4&&c.dived;
-  ctx.fillStyle='rgba(12,33,33,.9)';ctx.fillRect(0,202,W,learned&&!c.off?11:22);
-  // Three connected corners: environment fades when the leaf dries.
-  const pts=[[11,219],[20,205],[29,219]];ctx.strokeStyle='#b5d88d';ctx.lineWidth=1;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
-  pts.forEach(([x,y],i)=>{ctx.fillStyle=c.seen>i&&!(i===2&&c.off)?'#d9ed8c':'#547372';ctx.fillRect(x-1,y-1,3,3)});
-  drawText(ctx,'HOST',40,205,c.seen>=1?'#dce9bc':'#719082',1,null);
-  drawText(ctx,'+ PATHOGEN',70,205,c.seen>=2?'#dce9bc':'#719082',1,null);
-  drawText(ctx,'+ ENVIRONMENT',136,205,c.seen>=3&&!c.off?'#dce9bc':'#719082',1,null);
-  drawText(ctx,TOUCH?'B':'X',347,205,'#edc2f2',1,null);
-  ctx.fillStyle='#172f37';ctx.fillRect(357,204,37,7);ctx.fillStyle=player.dashCD>0?'#69aebd':'#bbf6dc';ctx.fillRect(358,205,Math.round(35*(1-Math.min(70,player.dashCD||0)/70)),5);
-  const hint=c.escaped?'LEAF DRY: OLD LESIONS REMAIN':c.running?'WATER RECEDING - KEEP SWIMMING!':c.off?'SWIM RIGHT TO START THE ESCAPE':learned?'':player.swimming?(TOUCH?'TAP A: PADDLE   DOWN: DIVE':'TAP JUMP: PADDLE   DOWN: DIVE'):'DIVE INTO THE FIRST DROPLET';
-  drawText(ctx,hint,40,215,c.off?'#bcf290':'#a3e4f1',1,null);
-
-}
-function drawCornGoal(x,y){
-  ell(ctx,x+42,y+48,30,36,'#163c43');ell(ctx,x+42,y+48,27,33,'#b5dbe0');ell(ctx,x+42,y+45,22,27,'#39747c');
-  ctx.fillStyle='#ecf9e7';ctx.fillRect(x+26,y+22,12,2);ctx.fillStyle='#253f40';ctx.fillRect(x+33,y+62,18,22);ctx.fillStyle=lvl.corn.off?'#c9f48c':'#d4a360';ctx.fillRect(x+36,y+65,12,19);
-  ctx.fillStyle='#597778';ctx.fillRect(x+14,y+80,56,4);drawText(ctx,'SAMPLE CAPSULE',x+42,y+4,'#ebf4cf',1,'#173b32','center');
-}
-
 
 /* Extension campaign map: level IDs remain stable for specimens and notebooks. */
 let mapClosed=new Set(),mapUnlocked=new Set();
@@ -3002,7 +3036,7 @@ function oval(x,y,rx,ry,col){g.fillStyle=col;for(let yy=-ry;yy<=ry;yy++){const h
 const cases=[
 {id:'tomato',x:48,y:78,title:'Tomato wilt',place:'Vegetable farm',who:'Vegetable grower',request:'My tomatoes are wilting. What is causing it?',task:'Visit the field',stage:'Field',label:'TOMATO',lx:46,ly:103},
 {id:'greenhouse',x:115,y:57,title:'Under glass',place:'Greenhouse',who:'Greenhouse manager',request:'Disease keeps spreading between my plants.',task:'Visit greenhouse',stage:'Greenhouse',label:'GREENHOUSE',lx:115,ly:83},
-{id:'corn',x:207,y:82,title:'Dewdrop dive',place:'Corn farm',who:'Corn grower',request:'These streaks appeared after wet weather.',task:'Visit corn farm',stage:'Dewdrop Dive',label:'CORN',lx:208,ly:108},
+{id:'corn',x:207,y:82,title:'Storm on the leaf',place:'Corn farm',who:'Corn grower',request:'These streaks appeared after wet weather.',task:'Visit corn farm',stage:'Dewdrop Dive',label:'CORN',lx:208,ly:108},
 {id:'potato',x:204,y:146,title:'Blight alert',place:'Potato farm',who:'Potato grower',request:'Blight is spreading. Can we protect the crop?',task:'Visit potato farm',stage:'Late Blight Moor',label:'POTATO',lx:209,ly:173},
 {id:'cell',x:48,y:155,title:'Inside the leaf',place:'Extension lab',who:'Plant clinic team',request:'Look inside a leaf. How does the plant defend itself?',task:'Use microscope',stage:'Leaf Cell',label:'EXTENSION LAB',lx:51,ly:183},
 {id:'virus',x:122,y:144,title:'Virus lab',place:'Plant nursery',who:'Nursery manager',request:'We need healthy plants to propagate.',task:'Visit nursery',stage:'Virus Lab',label:'NURSERY',lx:125,ly:172},
