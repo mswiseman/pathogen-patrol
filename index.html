@@ -1265,6 +1265,8 @@ function level3(){
   B.plat(131,8,3);B.plat(136,6,3);B.e('spec',137,3);
   B.water(141,144);B.e('zoo',142,12);B.gnd(145,199);B.blk(147,8,'E');B.e('beetle',150,7);B.e('aphid',152);B.e('nema',155);B.blk(158,8,'?P?');B.e('check',165);B.blk(166,8,'Q');   // boss prep: a full lab coat + sprayer kit
   B.plat(172,8,3);B.plat(180,8,3);for(let y=0;y<12;y++)B.s(193,y,'S');
+  // Two spare kits remain available until the player needs a coat or sprayer.
+  B.e('sprayer',170,11,{reserve:true});B.e('sprayer',190,11,{reserve:true});
   return B;
 }
 /* INSIDE THE LEAF: you jump into a microscope and land inside one potato leaf cell under attack by late blight */
@@ -1632,6 +1634,7 @@ function spawnFrom(s){
     case 'tuber':Object.assign(e,{w:14,h:11});break;
     case 'fog':Object.assign(e,{w:30,h:14,fly:true,homeX:px,baseY:s.y*T,vx:-.35,cd:blightDropDelay(150)});break;
     case 'life':Object.assign(e,{w:12,h:14,enemy:false,item:true});break;
+    case 'sprayer':Object.assign(e,{w:14,h:14,enemy:false,item:true,reserve:!!s.reserve});break;
     case 'spec':Object.assign(e,{w:14,h:12,enemy:false,item:true,baseY:s.y*T+2});break;
     case 'gloves':Object.assign(e,{w:14,h:14,enemy:false,item:true,baseY:s.y*T+1});break;
     case 'check':Object.assign(e,{w:12,h:40,enemy:false,active:!!s.active,cx:s.x});e.x=px+2;e.y=(lvl.corn?by:12*T)-40;ents.push(e);return;
@@ -2037,7 +2040,7 @@ function updatePlay(){
         p.vy=keys.jump?-7:-4.6;p.y=e.y-p.h}
       else if(p.inv===0)hurt();
       if(state!=='play')return;
-    }else if(e.item&&!e.emerge&&overlap(p,e)){
+    }else if(e.item&&!e.emerge&&overlap(p,e)&&(!e.reserve||tier<2)){
       e.remove=true;score+=e.type==='spec'?1000:e.type==='atp'?0:500;if(e.type!=='atp')puff(e.x+7,e.y+6,'#ffffff',12,2);
       if(e.type==='coat'){if(tier<1){player.pw={t:0,from:tier};tier=1}SFX.power();}
       else if(e.type==='sprayer'){if(tier<2)player.pw={t:0,from:tier};tier=2;SFX.power();note(lvl.theme==='mol'?'bleach':'sprayer')}
